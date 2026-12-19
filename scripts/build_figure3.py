@@ -118,6 +118,33 @@ def iou_color(v: float) -> tuple[float, float, float]:
     return (0.97, 0.72, 0.70)
 
 
+def zoom_patch(ax, arr: np.ndarray, gt: np.ndarray, vmin: float, vmax: float,
+               pad: int = 8, size: float = 0.34) -> None:
+    """Encadre la cible et ajoute un agrandissement : à 5 px de diamètre, le masque
+    est invisible à l'échelle de la vignette complète."""
+    ys, xs = np.nonzero(gt)
+    if ys.size == 0:
+        return
+    # cible principale = plus grande composante connexe (évite un cadre trop large
+    # sur les images multi-cibles, où la boîte englobante couvrirait toute l'image)
+    lab, n = ndimage.label(gt)
+    if n > 1:
+        sizes = ndimage.sum(gt, lab, range(1, n + 1))
+        main = int(np.argmax(sizes)) + 1
+        ys, xs = np.nonzero(lab == main)
+    y0, y1 = max(int(ys.min()) - pad, 0), int(ys.max()) + pad + 1
+    x0, x1 = max(int(xs.min()) - pad, 0), int(xs.max()) + pad + 1
+    ax.add_patch(Rectangle((x0, y0), x1 - x0, y1 - y0, fill=False,
+                           edgecolor="#00d0ff", linewidth=0.9))
+    ins = ax.inset_axes([1.0 - size - 0.03, 0.03, size, size])
+    ins.imshow(arr[y0:y1, x0:x1], cmap="gray", vmin=vmin, vmax=vmax,
+               interpolation="nearest", aspect="auto")
+    ins.set_xticks([]); ins.set_yticks([])
+    for s in ins.spines.values():
+        s.set_edgecolor("#00d0ff")
+        s.set_linewidth(0.9)
+
+
 def render(stems: list[str], table: dict, means: dict, title: str, subtitle: str,
            out_stem: str) -> list[Path]:
     nrow, ncol = len(stems), 3 + len(CONFIGS)
@@ -142,6 +169,7 @@ def render(stems: list[str], table: dict, means: dict, title: str, subtitle: str
         ax = fig.add_subplot(gs[i, 0])
         ax.imshow(img, cmap="gray", vmin=lo, vmax=hi, aspect="auto", interpolation="nearest")
         ax.set_xticks([]); ax.set_yticks([])
+        zoom_patch(ax, img, gt, lo, hi)
 
         ax = fig.add_subplot(gs[i, 1])
         ax.imshow(gt, cmap="gray", vmin=0, vmax=1, aspect="auto", interpolation="nearest")
@@ -151,6 +179,7 @@ def render(stems: list[str], table: dict, means: dict, title: str, subtitle: str
         ax.set_xticks([]); ax.set_yticks([])
         for s in ax.spines.values():
             s.set_linewidth(0.6)
+        zoom_patch(ax, gt.astype(np.float32), gt, 0.0, 1.0)
 
         for j, cfg in enumerate(CONFIGS):
             ax = fig.add_subplot(gs[i, 2 + j])
