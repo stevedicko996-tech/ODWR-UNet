@@ -99,6 +99,28 @@ def select_profiles(table: dict[str, dict[str, float]], k: int = 6) -> list[str]
     return _fps(cand, start, k)
 
 
+def select_mixed(table: dict[str, dict[str, float]]) -> list[str]:
+    """Sélection demandée par le professeur : 3 images à IoU = 1.000 (en prenant
+    celles dont A0 est le plus mauvais, pour que la progression reste lisible),
+    puis 3 images dont l'IoU A4 tombe dans [0.90, 0.95)."""
+    perf = [n for n, v in table.items()
+            if all(c in v for c in CONFIGS) and v["A4"] >= 0.999]
+    perf.sort(key=lambda n: (round(table[n]["A0"], 4), round(table[n]["A3"], 4), n))
+    pick, seen = [], set()
+    for n in perf:
+        sig = tuple(round(table[n][c], 2) for c in ("A1", "A2", "A3"))
+        if sig in seen:
+            continue
+        seen.add(sig)
+        pick.append(n)
+        if len(pick) == 3:
+            break
+    mid = {n: v for n, v in table.items()
+           if all(c in v for c in CONFIGS) and 0.90 <= v["A4"] < 0.95}
+    start = sorted(mid, key=lambda n: (-round(mid[n]["A4"] - mid[n]["A0"], 4), n))[0]
+    return pick + _fps(mid, start, 3)
+
+
 def select_gain(table: dict[str, dict[str, float]], k: int = 6) -> list[str]:
     """6 images où A0 échoue franchement (IoU ≤ 0.15) et où A4 réussit (≥ 0.90),
     en gardant les trajectoires les plus distinctes : c'est la démonstration
@@ -245,11 +267,17 @@ def main():
     strict = select_strict(table)
     prof = select_profiles(table)
     gain = select_gain(table)
+    mixed = select_mixed(table)
     print("strict   :", strict)
     print("profils  :", prof)
     print("gain     :", gain)
+    print("mixte    :", mixed)
 
     for stems, name, title, sub in [
+        (mixed, "fig3_mixed90",
+         "图 3：三幅 IoU = 1.000 与三幅 0.90 ≤ IoU < 0.95 的代表图像",
+         "上三行：A4 逐图 IoU = 1.000（取 A0 最差、且 A1→A3 轨迹互不相同的三幅）；"
+         "下三行：0.90 ≤ A4 < 0.95。全部取自 NUDT-SIRST 测试集"),
         (strict, "fig3_top6_strict",
          "图 3（严格版）：A4 逐图 IoU 最高的六幅图像",
          "筛选条件：NUDT-SIRST 测试集，完整模型 A4 的逐图 IoU ≥ 0.90；按 A4 降序排列，"
