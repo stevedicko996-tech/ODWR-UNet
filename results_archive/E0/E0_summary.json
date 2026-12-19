@@ -1,0 +1,40 @@
+{
+  "NUAA-SIRST": {
+    "n_images": 427,
+    "n_targets": 533,
+    "D1_median_diameter_px": 5.05,
+    "D1_percentiles": {
+      "p10": 3.39,
+      "p25": 4.22,
+      "p50": 5.05,
+      "p75": 7.05,
+      "p90": 9.17
+    },
+    "D2_positive_pixel_ratio": 0.000605,
+    "D2_foreground_pixels": 17607,
+    "D2_total_pixels": 29101447,
+    "D3_clutter_per_image": 12.85,
+    "D3_clutter_std": 49.43,
+    "D3_clutter_max": 364,
+    "D3_clutter_min": 0
+  },
+  "NUDT-SIRST": {
+    "n_images": 1327,
+    "n_targets": 1923,
+    "D1_median_diameter_px": 5.05,
+    "D1_percentiles": {
+      "p10": 3.39,
+      "p25": 3.39,
+      "p50": 5.05,
+      "p75": 8.14,
+      "p90": 9.17
+    },
+    "D2_positive_pixel_ratio": 0.000663,
+    "D2_foreground_pixels": 57652,
+    "D2_total_pixels": 86966272,
+    "D3_clutter_per_image": 46.85,
+    "D3_clutter_std": 119.4,
+    "D3_clutter_max": 1365,
+    "D3_clutter_min": 0
+  }
+}

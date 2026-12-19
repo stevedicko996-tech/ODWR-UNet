@@ -1,0 +1,97 @@
+{
+  "device": "cuda",
+  "gpu": "NVIDIA GeForce RTX 2060",
+  "cuda_version": "12.6",
+  "input_size": "512x512",
+  "batch": 1,
+  "dtype": "FP32",
+  "warmup": 50,
+  "runs": 200,
+  "models": {
+    "ODWR_A0": {
+      "params": 4891704,
+      "params_M": 4.892,
+      "latency": {
+        "mean_ms": 38.54240349952306,
+        "median_ms": 38.437099996372126,
+        "p95_ms": 40.2229999890551,
+        "std_ms": 0.8640672560194911
+      },
+      "GFLOPs": 56.74
+    },
+    "ODWR_A1": {
+      "params": 3722616,
+      "params_M": 3.723,
+      "latency": {
+        "mean_ms": 46.48370099966996,
+        "median_ms": 46.46290000528097,
+        "p95_ms": 48.23529999703169,
+        "std_ms": 1.0182570272008242
+      },
+      "GFLOPs": 47.22
+    },
+    "ODWR_A2": {
+      "params": 4710554,
+      "params_M": 4.711,
+      "latency": {
+        "mean_ms": 63.9482994996797,
+        "median_ms": 63.80170000193175,
+        "p95_ms": 66.87770001008175,
+        "std_ms": 1.6212188520970883
+      },
+      "GFLOPs": 54.75
+    },
+    "ODWR_A3": {
+      "params": 5230308,
+      "params_M": 5.23,
+      "latency": {
+        "mean_ms": 161.92587800047477,
+        "median_ms": 161.52690000308212,
+        "p95_ms": 169.31100000510924,
+        "std_ms": 3.61747024362377
+      },
+      "GFLOPs": 75.66
+    },
+    "ODWR_A4": {
+      "params": 5230312,
+      "params_M": 5.23,
+      "latency": {
+        "mean_ms": 165.53692099972977,
+        "median_ms": 164.87509998842143,
+        "p95_ms": 172.5643000099808,
+        "std_ms": 3.9224977550900517
+      },
+      "GFLOPs": 75.66
+    }
+  },
+  "modules": {
+    "WaveletDown": {
+      "mean_ms": 2.6544070000818465,
+      "params": 113307
+    },
+    "PlainDown": {
+      "mean_ms": 0.6547439994756132,
+      "params": 166272
+    },
+    "UpDual_haar": {
+      "mean_ms": 3.6490180013061035,
+      "params": 65870
+    },
+    "UpDual_bilinear": {
+      "mean_ms": 0.544629999785684,
+      "params": 18624
+    },
+    "UpDual_deconv": {
+      "mean_ms": 1.462077000469435,
+      "params": 295200
+    },
+    "PlainBlock": {
+      "mean_ms": 0.5755560014222283,
+      "params": 10272
+    },
+    "MSBlock": {
+      "mean_ms": 1.4244629995664582,
+      "params": 31968
+    }
+  }
+}

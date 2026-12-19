@@ -1,0 +1,1608 @@
+{
+  "config": "ODWR_A4",
+  "checkpoint": "D:\\agy\\wavelet_DAW-Net\\results\\E2\\ODWR_A4_NUAA-SIRST_s42\\ODWR_A4_aligned_NUAA-SIRST_cfull_b2_s42\\last.pt",
+  "summary": {
+    "1/1": {
+      "peak_retention_mean": 1.6844555620028048,
+      "peak_retention_std": 0.9186364981325088,
+      "centroid_drift_mean": 1.1231814426230282,
+      "centroid_drift_std": 4.7675014221200485,
+      "sample_ratio_mean": 0.7320358641456526,
+      "n_images": 49
+    },
+    "1/2": {
+      "peak_retention_mean": 1.7471797624412848,
+      "peak_retention_std": 0.7596774682201307,
+      "centroid_drift_mean": 1.0026442497176096,
+      "centroid_drift_std": 3.662303796509089,
+      "sample_ratio_mean": 0.8267178327120198,
+      "n_images": 49
+    },
+    "1/4": {
+      "peak_retention_mean": 1.1324506462836752,
+      "peak_retention_std": 0.7008727174757962,
+      "centroid_drift_mean": 1.4282974623145315,
+      "centroid_drift_std": 5.603671110344119,
+      "sample_ratio_mean": 0.7444967730682017,
+      "n_images": 49
+    },
+    "1/8": {
+      "peak_retention_mean": 0.9833991989797476,
+      "peak_retention_std": 1.6744760141511494,
+      "centroid_drift_mean": 0.07862285344796872,
+      "centroid_drift_std": 0.28185250075890933,
+      "sample_ratio_mean": 0.34183673469387754,
+      "n_images": 49
+    }
+  },
+  "per_image": [
+    {
+      "level": "1/1",
+      "scale": 1,
+      "peak_retention": 4.283560276031494,
+      "centroid_drift_px": 33.00444853511264,
+      "sample_ratio": 0.36363636363636365,
+      "image": "Misc_1"
+    },
+    {
+      "level": "1/2",
+      "scale": 2,
+      "peak_retention": 3.1217024326324463,
+      "centroid_drift_px": 24.891312043749416,
+      "sample_ratio": 0.6666666666666666,
+      "image": "Misc_1"
+    },
+    {
+      "level": "1/4",
+      "scale": 4,
+      "peak_retention": 1.3652511835098267,
+      "centroid_drift_px": 0.0,
+      "sample_ratio": 1.0,
+      "image": "Misc_1"
+    },
+    {
+      "level": "1/8",
+      "scale": 8,
+      "peak_retention": 3.7706329822540283,
+      "centroid_drift_px": 0.0,
+      "sample_ratio": 1.0,
+      "image": "Misc_1"
+    },
+    {
+      "level": "1/1",
+      "scale": 1,
+      "peak_retention": 1.55792236328125,
+      "centroid_drift_px": 0.7571984451454463,
+      "sample_ratio": 0.3409090909090909,
+      "image": "Misc_10"
+    },
+    {
+      "level": "1/2",
+      "scale": 2,
+      "peak_retention": 1.5382530689239502,
+      "centroid_drift_px": 0.3702777433455807,
+      "sample_ratio": 0.5,
+      "image": "Misc_10"
+    },
+    {
+      "level": "1/4",
+      "scale": 4,
+      "peak_retention": 1.4662686586380005,
+      "centroid_drift_px": 0.07494264371504755,
+      "sample_ratio": 1.0,
+      "image": "Misc_10"
+    },
+    {
+      "level": "1/8",
+      "scale": 8,
+      "peak_retention": 4.0745391845703125,
+      "centroid_drift_px": 0.0,
+      "sample_ratio": 1.0,
+      "image": "Misc_10"
+    },
+    {
+      "level": "1/1",
+      "scale": 1,
+      "peak_retention": 0.9864434003829956,
+      "centroid_drift_px": 0.28281198838685667,
+      "sample_ratio": 0.4782608695652174,
+      "image": "Misc_101"
+    },
+    {
+      "level": "1/2",
+      "scale": 2,
+      "peak_retention": 0.9478756785392761,
+      "centroid_drift_px": 0.25483118359665846,
+      "sample_ratio": 0.6666666666666666,
+      "image": "Misc_101"
+    },
+    {
+      "level": "1/4",
+      "scale": 4,
+      "peak_retention": 0.0,
+      "centroid_drift_px": 0.0,
+      "sample_ratio": 0.0,
+      "image": "Misc_101"
+    },
+    {
+      "level": "1/8",
+      "scale": 8,
+      "peak_retention": 0.0,
+      "centroid_drift_px": 0.0,
+      "sample_ratio": 0.0,
+      "image": "Misc_101"
+    },
+    {
+      "level": "1/1",
+      "scale": 1,
+      "peak_retention": 0.960706353187561,
+      "centroid_drift_px": 0.448499026502151,
+      "sample_ratio": 0.5182481751824818,
+      "image": "Misc_106"
+    },
+    {
+      "level": "1/2",
+      "scale": 2,
+      "peak_retention": 1.0502099990844727,
+      "centroid_drift_px": 0.4549917751392646,
+      "sample_ratio": 0.3939393939393939,
+      "image": "Misc_106"
+    },
+    {
+      "level": "1/4",
+      "scale": 4,
+      "peak_retention": 0.8870136737823486,
+      "centroid_drift_px": 0.548157186648676,
+      "sample_ratio": 1.0,
+      "image": "Misc_106"
+    },
+    {
+      "level": "1/8",
+      "scale": 8,
+      "peak_retention": 0.6768636703491211,
+      "centroid_drift_px": 0.8976033549375714,
+      "sample_ratio": 1.0,
+      "image": "Misc_106"
+    },
+    {
+      "level": "1/1",
+      "scale": 1,
+      "peak_retention": 1.5895493030548096,
+      "centroid_drift_px": 0.6367738526349973,
+      "sample_ratio": 0.6716417910447762,
+      "image": "Misc_107"
+    },
+    {
+      "level": "1/2",
+      "scale": 2,
+      "peak_retention": 1.259507179260254,
+      "centroid_drift_px": 1.0174393066207699,
+      "sample_ratio": 0.5,
+      "image": "Misc_107"
+    },
+    {
+      "level": "1/4",
+      "scale": 4,
+      "peak_retention": 1.2361758947372437,
+      "centroid_drift_px": 0.5931399091010362,
+      "sample_ratio": 0.8,
+      "image": "Misc_107"
+    },
+    {
+      "level": "1/8",
+      "scale": 8,
+      "peak_retention": 4.1916608810424805,
+      "centroid_drift_px": 0.0,
+      "sample_ratio": 1.0,
+      "image": "Misc_107"
+    },
+    {
+      "level": "1/1",
+      "scale": 1,
+      "peak_retention": 1.070183277130127,
+      "centroid_drift_px": 0.6406841131701501,
+      "sample_ratio": 0.5205479452054794,
+      "image": "Misc_110"
+    },
+    {
+      "level": "1/2",
+      "scale": 2,
+      "peak_retention": 1.0942257642745972,
+      "centroid_drift_px": 0.5869544426889457,
+      "sample_ratio": 0.5294117647058824,
+      "image": "Misc_110"
+    },
+    {
+      "level": "1/4",
+      "scale": 4,
+      "peak_retention": 0.7555326819419861,
+      "centroid_drift_px": 0.35981408310683,
+      "sample_ratio": 0.8,
+      "image": "Misc_110"
+    },
+    {
+      "level": "1/8",
+      "scale": 8,
+      "peak_retention": 1.2128804922103882,
+      "centroid_drift_px": 0.0,
+      "sample_ratio": 1.0,
+      "image": "Misc_110"
+    },
+    {
+      "level": "1/1",
+      "scale": 1,
+      "peak_retention": 0.7739788293838501,
+      "centroid_drift_px": 0.22732999000631565,
+      "sample_ratio": 0.8955223880597015,
+      "image": "Misc_113"
+    },
+    {
+      "level": "1/2",
+      "scale": 2,
+      "peak_retention": 0.6203880906105042,
+      "centroid_drift_px": 0.07895063967431235,
+      "sample_ratio": 0.7368421052631579,
+      "image": "Misc_113"
+    },
+    {
+      "level": "1/4",
+      "scale": 4,
+      "peak_retention": 0.7319157123565674,
+      "centroid_drift_px": 0.20721459802597833,
+      "sample_ratio": 1.0,
+      "image": "Misc_113"
+    },
+    {
+      "level": "1/8",
+      "scale": 8,
+      "peak_retention": 1.1056047677993774,
+      "centroid_drift_px": 0.0,
+      "sample_ratio": 1.0,
+      "image": "Misc_113"
+    },
+    {
+      "level": "1/1",
+      "scale": 1,
+      "peak_retention": 1.3477153778076172,
+      "centroid_drift_px": 0.2642231373199443,
+      "sample_ratio": 0.8823529411764706,
+      "image": "Misc_117"
+    },
+    {
+      "level": "1/2",
+      "scale": 2,
+      "peak_retention": 0.9551036953926086,
+      "centroid_drift_px": 0.15328144268868452,
+      "sample_ratio": 1.0,
+      "image": "Misc_117"
+    },
+    {
+      "level": "1/4",
+      "scale": 4,
+      "peak_retention": 0.4944702386856079,
+      "centroid_drift_px": 0.0,
+      "sample_ratio": 1.0,
+      "image": "Misc_117"
+    },
+    {
+      "level": "1/8",
+      "scale": 8,
+      "peak_retention": 0.0,
+      "centroid_drift_px": 0.0,
+      "sample_ratio": 0.0,
+      "image": "Misc_117"
+    },
+    {
+      "level": "1/1",
+      "scale": 1,
+      "peak_retention": 2.161970615386963,
+      "centroid_drift_px": 0.4162652178620415,
+      "sample_ratio": 0.9340659340659341,
+      "image": "Misc_121"
+    },
+    {
+      "level": "1/2",
+      "scale": 2,
+      "peak_retention": 2.9185845851898193,
+      "centroid_drift_px": 0.3620336883026867,
+      "sample_ratio": 0.76,
+      "image": "Misc_121"
+    },
+    {
+      "level": "1/4",
+      "scale": 4,
+      "peak_retention": 2.40441632270813,
+      "centroid_drift_px": 0.5528647315608312,
+      "sample_ratio": 1.0,
+      "image": "Misc_121"
+    },
+    {
+      "level": "1/8",
+      "scale": 8,
+      "peak_retention": 4.535817623138428,
+      "centroid_drift_px": 1.0824963580775908,
+      "sample_ratio": 1.0,
+      "image": "Misc_121"
+    },
+    {
+      "level": "1/1",
+      "scale": 1,
+      "peak_retention": 4.072690486907959,
+      "centroid_drift_px": 0.30066546601764005,
+      "sample_ratio": 0.6666666666666666,
+      "image": "Misc_122"
+    },
+    {
+      "level": "1/2",
+      "scale": 2,
+      "peak_retention": 3.181612968444824,
+      "centroid_drift_px": 0.1072156944674365,
+      "sample_ratio": 1.0,
+      "image": "Misc_122"
+    },
+    {
+      "level": "1/4",
+      "scale": 4,
+      "peak_retention": -0.3052465617656708,
+      "centroid_drift_px": 0.0,
+      "sample_ratio": 0.0,
+      "image": "Misc_122"
+    },
+    {
+      "level": "1/8",
+      "scale": 8,
+      "peak_retention": 0.0,
+      "centroid_drift_px": 0.0,
+      "sample_ratio": 0.0,
+      "image": "Misc_122"
+    },
+    {
+      "level": "1/1",
+      "scale": 1,
+      "peak_retention": 1.6321102380752563,
+      "centroid_drift_px": 0.32326495127226024,
+      "sample_ratio": 0.75,
+      "image": "Misc_123"
+    },
+    {
+      "level": "1/2",
+      "scale": 2,
+      "peak_retention": 1.640680193901062,
+      "centroid_drift_px": 0.20619449902554265,
+      "sample_ratio": 1.0,
+      "image": "Misc_123"
+    },
+    {
+      "level": "1/4",
+      "scale": 4,
+      "peak_retention": 0.9286623001098633,
+      "centroid_drift_px": 0.0,
+      "sample_ratio": 1.0,
+      "image": "Misc_123"
+    },
+    {
+      "level": "1/8",
+      "scale": 8,
+      "peak_retention": 0.0,
+      "centroid_drift_px": 0.0,
+      "sample_ratio": 0.0,
+      "image": "Misc_123"
+    },
+    {
+      "level": "1/1",
+      "scale": 1,
+      "peak_retention": 1.8878858089447021,
+      "centroid_drift_px": 0.3367502661551806,
+      "sample_ratio": 0.7560975609756098,
+      "image": "Misc_124"
+    },
+    {
+      "level": "1/2",
+      "scale": 2,
+      "peak_retention": 1.9991042613983154,
+      "centroid_drift_px": 0.29051535272541096,
+      "sample_ratio": 0.7777777777777778,
+      "image": "Misc_124"
+    },
+    {
+      "level": "1/4",
+      "scale": 4,
+      "peak_retention": 2.4666635990142822,
+      "centroid_drift_px": 0.40574321375135014,
+      "sample_ratio": 1.0,
+      "image": "Misc_124"
+    },
+    {
+      "level": "1/8",
+      "scale": 8,
+      "peak_retention": 5.44974946975708,
+      "centroid_drift_px": 0.0,
+      "sample_ratio": 1.0,
+      "image": "Misc_124"
+    },
+    {
+      "level": "1/1",
+      "scale": 1,
+      "peak_retention": 1.9796117544174194,
+      "centroid_drift_px": 0.3351379985254945,
+      "sample_ratio": 0.775,
+      "image": "Misc_125"
+    },
+    {
+      "level": "1/2",
+      "scale": 2,
+      "peak_retention": 2.168617010116577,
+      "centroid_drift_px": 0.5743141642909306,
+      "sample_ratio": 0.5454545454545454,
+      "image": "Misc_125"
+    },
+    {
+      "level": "1/4",
+      "scale": 4,
+      "peak_retention": 1.9456156492233276,
+      "centroid_drift_px": 0.5265194461524487,
+      "sample_ratio": 1.0,
+      "image": "Misc_125"
+    },
+    {
+      "level": "1/8",
+      "scale": 8,
+      "peak_retention": 3.522770881652832,
+      "centroid_drift_px": 0.0,
+      "sample_ratio": 1.0,
+      "image": "Misc_125"
+    },
+    {
+      "level": "1/1",
+      "scale": 1,
+      "peak_retention": 1.8490097522735596,
+      "centroid_drift_px": 0.2357460504447219,
+      "sample_ratio": 0.6,
+      "image": "Misc_126"
+    },
+    {
+      "level": "1/2",
+      "scale": 2,
+      "peak_retention": 2.357832908630371,
+      "centroid_drift_px": 0.20452561658495938,
+      "sample_ratio": 1.0,
+      "image": "Misc_126"
+    },
+    {
+      "level": "1/4",
+      "scale": 4,
+      "peak_retention": 0.7732415795326233,
+      "centroid_drift_px": 0.0,
+      "sample_ratio": 1.0,
+      "image": "Misc_126"
+    },
+    {
+      "level": "1/8",
+      "scale": 8,
+      "peak_retention": 2.3983888626098633,
+      "centroid_drift_px": 0.0,
+      "sample_ratio": 1.0,
+      "image": "Misc_126"
+    },
+    {
+      "level": "1/1",
+      "scale": 1,
+      "peak_retention": 0.8071004748344421,
+      "centroid_drift_px": 0.159758526482965,
+      "sample_ratio": 0.5714285714285714,
+      "image": "Misc_13"
+    },
+    {
+      "level": "1/2",
+      "scale": 2,
+      "peak_retention": 0.7102928161621094,
+      "centroid_drift_px": 0.0,
+      "sample_ratio": 1.0,
+      "image": "Misc_13"
+    },
+    {
+      "level": "1/4",
+      "scale": 4,
+      "peak_retention": 1.0810277462005615,
+      "centroid_drift_px": 0.0,
+      "sample_ratio": 1.0,
+      "image": "Misc_13"
+    },
+    {
+      "level": "1/8",
+      "scale": 8,
+      "peak_retention": 0.0,
+      "centroid_drift_px": 0.0,
+      "sample_ratio": 0.0,
+      "image": "Misc_13"
+    },
+    {
+      "level": "1/1",
+      "scale": 1,
+      "peak_retention": 2.7927684783935547,
+      "centroid_drift_px": 0.1259649617804451,
+      "sample_ratio": 0.55,
+      "image": "Misc_130"
+    },
+    {
+      "level": "1/2",
+      "scale": 2,
+      "peak_retention": 2.8608086109161377,
+      "centroid_drift_px": 0.26974931980502614,
+      "sample_ratio": 0.8181818181818182,
+      "image": "Misc_130"
+    },
+    {
+      "level": "1/4",
+      "scale": 4,
+      "peak_retention": 0.4918692409992218,
+      "centroid_drift_px": 1.7413158497407437,
+      "sample_ratio": 0.3333333333333333,
+      "image": "Misc_130"
+    },
+    {
+      "level": "1/8",
+      "scale": 8,
+      "peak_retention": 0.5551908016204834,
+      "centroid_drift_px": 0.0,
+      "sample_ratio": 1.0,
+      "image": "Misc_130"
+    },
+    {
+      "level": "1/1",
+      "scale": 1,
+      "peak_retention": 1.687421202659607,
+      "centroid_drift_px": 0.11705043811654671,
+      "sample_ratio": 0.5763888888888888,
+      "image": "Misc_131"
+    },
+    {
+      "level": "1/2",
+      "scale": 2,
+      "peak_retention": 1.9469832181930542,
+      "centroid_drift_px": 0.1553780894463387,
+      "sample_ratio": 0.6486486486486487,
+      "image": "Misc_131"
+    },
+    {
+      "level": "1/4",
+      "scale": 4,
+      "peak_retention": 1.2015622854232788,
+      "centroid_drift_px": 0.9106246614203408,
+      "sample_ratio": 0.4444444444444444,
+      "image": "Misc_131"
+    },
+    {
+      "level": "1/8",
+      "scale": 8,
+      "peak_retention": 1.615689754486084,
+      "centroid_drift_px": 0.4540128922815825,
+      "sample_ratio": 1.0,
+      "image": "Misc_131"
+    },
+    {
+      "level": "1/1",
+      "scale": 1,
+      "peak_retention": 2.2136664390563965,
+      "centroid_drift_px": 0.2500613334875268,
+      "sample_ratio": 0.8571428571428571,
+      "image": "Misc_135"
+    },
+    {
+      "level": "1/2",
+      "scale": 2,
+      "peak_retention": 1.8504232168197632,
+      "centroid_drift_px": 0.10537312220778186,
+      "sample_ratio": 1.0,
+      "image": "Misc_135"
+    },
+    {
+      "level": "1/4",
+      "scale": 4,
+      "peak_retention": 1.2760978937149048,
+      "centroid_drift_px": 0.9119004278367804,
+      "sample_ratio": 0.5,
+      "image": "Misc_135"
+    },
+    {
+      "level": "1/8",
+      "scale": 8,
+      "peak_retention": 0.0,
+      "centroid_drift_px": 0.0,
+      "sample_ratio": 0.0,
+      "image": "Misc_135"
+    },
+    {
+      "level": "1/1",
+      "scale": 1,
+      "peak_retention": 1.5710328817367554,
+      "centroid_drift_px": 0.16736491894771008,
+      "sample_ratio": 0.8275862068965517,
+      "image": "Misc_136"
+    },
+    {
+      "level": "1/2",
+      "scale": 2,
+      "peak_retention": 1.8356385231018066,
+      "centroid_drift_px": 0.13122882729881022,
+      "sample_ratio": 0.8333333333333334,
+      "image": "Misc_136"
+    },
+    {
+      "level": "1/4",
+      "scale": 4,
+      "peak_retention": 1.858553171157837,
+      "centroid_drift_px": 0.7229812777160589,
+      "sample_ratio": 0.5,
+      "image": "Misc_136"
+    },
+    {
+      "level": "1/8",
+      "scale": 8,
+      "peak_retention": 0.0,
+      "centroid_drift_px": 0.0,
+      "sample_ratio": 0.0,
+      "image": "Misc_136"
+    },
+    {
+      "level": "1/1",
+      "scale": 1,
+      "peak_retention": 3.556997299194336,
+      "centroid_drift_px": 1.99808589699074,
+      "sample_ratio": 0.24267782426778242,
+      "image": "Misc_137"
+    },
+    {
+      "level": "1/2",
+      "scale": 2,
+      "peak_retention": 2.764214515686035,
+      "centroid_drift_px": 1.655134995587721,
+      "sample_ratio": 0.48333333333333334,
+      "image": "Misc_137"
+    },
+    {
+      "level": "1/4",
+      "scale": 4,
+      "peak_retention": 1.3933688402175903,
+      "centroid_drift_px": 1.615023719467788,
+      "sample_ratio": 0.7692307692307693,
+      "image": "Misc_137"
+    },
+    {
+      "level": "1/8",
+      "scale": 8,
+      "peak_retention": 1.3203141689300537,
+      "centroid_drift_px": 1.4184072136537225,
+      "sample_ratio": 0.75,
+      "image": "Misc_137"
+    },
+    {
+      "level": "1/1",
+      "scale": 1,
+      "peak_retention": 1.2142488956451416,
+      "centroid_drift_px": 0.33971055406673667,
+      "sample_ratio": 0.7333333333333333,
+      "image": "Misc_139"
+    },
+    {
+      "level": "1/2",
+      "scale": 2,
+      "peak_retention": 1.3845703601837158,
+      "centroid_drift_px": 0.15713625587589528,
+      "sample_ratio": 1.0,
+      "image": "Misc_139"
+    },
+    {
+      "level": "1/4",
+      "scale": 4,
+      "peak_retention": 0.0,
+      "centroid_drift_px": 0.0,
+      "sample_ratio": 0.0,
+      "image": "Misc_139"
+    },
+    {
+      "level": "1/8",
+      "scale": 8,
+      "peak_retention": 0.0,
+      "centroid_drift_px": 0.0,
+      "sample_ratio": 0.0,
+      "image": "Misc_139"
+    },
+    {
+      "level": "1/1",
+      "scale": 1,
+      "peak_retention": 0.7197839021682739,
+      "centroid_drift_px": 0.11146828063773714,
+      "sample_ratio": 0.8888888888888888,
+      "image": "Misc_14"
+    },
+    {
+      "level": "1/2",
+      "scale": 2,
+      "peak_retention": 0.6756346225738525,
+      "centroid_drift_px": 0.04774330593593845,
+      "sample_ratio": 1.0,
+      "image": "Misc_14"
+    },
+    {
+      "level": "1/4",
+      "scale": 4,
+      "peak_retention": 0.0,
+      "centroid_drift_px": 0.0,
+      "sample_ratio": 0.0,
+      "image": "Misc_14"
+    },
+    {
+      "level": "1/8",
+      "scale": 8,
+      "peak_retention": 0.0,
+      "centroid_drift_px": 0.0,
+      "sample_ratio": 0.0,
+      "image": "Misc_14"
+    },
+    {
+      "level": "1/1",
+      "scale": 1,
+      "peak_retention": 1.2546330690383911,
+      "centroid_drift_px": 0.30519246853978993,
+      "sample_ratio": 0.5740740740740741,
+      "image": "Misc_140"
+    },
+    {
+      "level": "1/2",
+      "scale": 2,
+      "peak_retention": 1.4156196117401123,
+      "centroid_drift_px": 0.16118189244925424,
+      "sample_ratio": 0.6428571428571429,
+      "image": "Misc_140"
+    },
+    {
+      "level": "1/4",
+      "scale": 4,
+      "peak_retention": 1.3506394624710083,
+      "centroid_drift_px": 0.3862144492414785,
+      "sample_ratio": 0.3333333333333333,
+      "image": "Misc_140"
+    },
+    {
+      "level": "1/8",
+      "scale": 8,
+      "peak_retention": 2.7728848457336426,
+      "centroid_drift_px": 0.0,
+      "sample_ratio": 1.0,
+      "image": "Misc_140"
+    },
+    {
+      "level": "1/1",
+      "scale": 1,
+      "peak_retention": 0.5705140233039856,
+      "centroid_drift_px": 0.11225075442194161,
+      "sample_ratio": 0.8333333333333334,
+      "image": "Misc_143"
+    },
+    {
+      "level": "1/2",
+      "scale": 2,
+      "peak_retention": 0.9873940348625183,
+      "centroid_drift_px": 0.4265800948111021,
+      "sample_ratio": 0.75,
+      "image": "Misc_143"
+    },
+    {
+      "level": "1/4",
+      "scale": 4,
+      "peak_retention": 0.9624429941177368,
+      "centroid_drift_px": 0.0,
+      "sample_ratio": 1.0,
+      "image": "Misc_143"
+    },
+    {
+      "level": "1/8",
+      "scale": 8,
+      "peak_retention": 0.0,
+      "centroid_drift_px": 0.0,
+      "sample_ratio": 0.0,
+      "image": "Misc_143"
+    },
+    {
+      "level": "1/1",
+      "scale": 1,
+      "peak_retention": 3.4056646823883057,
+      "centroid_drift_px": 0.012293090738795006,
+      "sample_ratio": 0.9411764705882353,
+      "image": "Misc_145"
+    },
+    {
+      "level": "1/2",
+      "scale": 2,
+      "peak_retention": 2.9223732948303223,
+      "centroid_drift_px": 0.24213126941840363,
+      "sample_ratio": 1.0,
+      "image": "Misc_145"
+    },
+    {
+      "level": "1/4",
+      "scale": 4,
+      "peak_retention": 0.6186732053756714,
+      "centroid_drift_px": 25.198464064763755,
+      "sample_ratio": 0.5,
+      "image": "Misc_145"
+    },
+    {
+      "level": "1/8",
+      "scale": 8,
+      "peak_retention": 0.0,
+      "centroid_drift_px": 0.0,
+      "sample_ratio": 0.0,
+      "image": "Misc_145"
+    },
+    {
+      "level": "1/1",
+      "scale": 1,
+      "peak_retention": 0.564687967300415,
+      "centroid_drift_px": 0.08529987341641515,
+      "sample_ratio": 0.5454545454545454,
+      "image": "Misc_148"
+    },
+    {
+      "level": "1/2",
+      "scale": 2,
+      "peak_retention": 0.8414391279220581,
+      "centroid_drift_px": 0.15867623602767367,
+      "sample_ratio": 1.0,
+      "image": "Misc_148"
+    },
+    {
+      "level": "1/4",
+      "scale": 4,
+      "peak_retention": 0.7348178625106812,
+      "centroid_drift_px": 0.0,
+      "sample_ratio": 1.0,
+      "image": "Misc_148"
+    },
+    {
+      "level": "1/8",
+      "scale": 8,
+      "peak_retention": 0.0,
+      "centroid_drift_px": 0.0,
+      "sample_ratio": 0.0,
+      "image": "Misc_148"
+    },
+    {
+      "level": "1/1",
+      "scale": 1,
+      "peak_retention": 1.9958914518356323,
+      "centroid_drift_px": 1.1893469810816721,
+      "sample_ratio": 0.8222222222222222,
+      "image": "Misc_15"
+    },
+    {
+      "level": "1/2",
+      "scale": 2,
+      "peak_retention": 1.8033599853515625,
+      "centroid_drift_px": 3.722380634985953,
+      "sample_ratio": 0.8333333333333334,
+      "image": "Misc_15"
+    },
+    {
+      "level": "1/4",
+      "scale": 4,
+      "peak_retention": 1.1931874752044678,
+      "centroid_drift_px": 0.10552427747599044,
+      "sample_ratio": 1.0,
+      "image": "Misc_15"
+    },
+    {
+      "level": "1/8",
+      "scale": 8,
+      "peak_retention": 0.0,
+      "centroid_drift_px": 0.0,
+      "sample_ratio": 0.0,
+      "image": "Misc_15"
+    },
+    {
+      "level": "1/1",
+      "scale": 1,
+      "peak_retention": 0.4461968243122101,
+      "centroid_drift_px": 0.04072956784525075,
+      "sample_ratio": 0.625,
+      "image": "Misc_151"
+    },
+    {
+      "level": "1/2",
+      "scale": 2,
+      "peak_retention": 1.2070331573486328,
+      "centroid_drift_px": 0.38697061078450784,
+      "sample_ratio": 0.5,
+      "image": "Misc_151"
+    },
+    {
+      "level": "1/4",
+      "scale": 4,
+      "peak_retention": 0.7683737277984619,
+      "centroid_drift_px": 0.0,
+      "sample_ratio": 1.0,
+      "image": "Misc_151"
+    },
+    {
+      "level": "1/8",
+      "scale": 8,
+      "peak_retention": 0.0,
+      "centroid_drift_px": 0.0,
+      "sample_ratio": 0.0,
+      "image": "Misc_151"
+    },
+    {
+      "level": "1/1",
+      "scale": 1,
+      "peak_retention": 1.9337007999420166,
+      "centroid_drift_px": 0.1310138853534716,
+      "sample_ratio": 0.926829268292683,
+      "image": "Misc_153"
+    },
+    {
+      "level": "1/2",
+      "scale": 2,
+      "peak_retention": 1.8669906854629517,
+      "centroid_drift_px": 0.48966577257888255,
+      "sample_ratio": 0.7272727272727273,
+      "image": "Misc_153"
+    },
+    {
+      "level": "1/4",
+      "scale": 4,
+      "peak_retention": 2.0507185459136963,
+      "centroid_drift_px": 0.4208075148781754,
+      "sample_ratio": 1.0,
+      "image": "Misc_153"
+    },
+    {
+      "level": "1/8",
+      "scale": 8,
+      "peak_retention": 0.0,
+      "centroid_drift_px": 0.0,
+      "sample_ratio": 0.0,
+      "image": "Misc_153"
+    },
+    {
+      "level": "1/1",
+      "scale": 1,
+      "peak_retention": 1.6339507102966309,
+      "centroid_drift_px": 0.16537559564411455,
+      "sample_ratio": 0.5625,
+      "image": "Misc_154"
+    },
+    {
+      "level": "1/2",
+      "scale": 2,
+      "peak_retention": 2.410243034362793,
+      "centroid_drift_px": 0.19429468376658623,
+      "sample_ratio": 1.0,
+      "image": "Misc_154"
+    },
+    {
+      "level": "1/4",
+      "scale": 4,
+      "peak_retention": 1.9983044862747192,
+      "centroid_drift_px": 0.0,
+      "sample_ratio": 1.0,
+      "image": "Misc_154"
+    },
+    {
+      "level": "1/8",
+      "scale": 8,
+      "peak_retention": 0.0,
+      "centroid_drift_px": 0.0,
+      "sample_ratio": 0.0,
+      "image": "Misc_154"
+    },
+    {
+      "level": "1/1",
+      "scale": 1,
+      "peak_retention": 0.5416191220283508,
+      "centroid_drift_px": 0.22470765216981434,
+      "sample_ratio": 0.6,
+      "image": "Misc_155"
+    },
+    {
+      "level": "1/2",
+      "scale": 2,
+      "peak_retention": 0.610301673412323,
+      "centroid_drift_px": 0.0203589844127805,
+      "sample_ratio": 1.0,
+      "image": "Misc_155"
+    },
+    {
+      "level": "1/4",
+      "scale": 4,
+      "peak_retention": 0.6405458450317383,
+      "centroid_drift_px": 0.0,
+      "sample_ratio": 1.0,
+      "image": "Misc_155"
+    },
+    {
+      "level": "1/8",
+      "scale": 8,
+      "peak_retention": 0.0,
+      "centroid_drift_px": 0.0,
+      "sample_ratio": 0.0,
+      "image": "Misc_155"
+    },
+    {
+      "level": "1/1",
+      "scale": 1,
+      "peak_retention": 0.651311457157135,
+      "centroid_drift_px": 0.03862564529980938,
+      "sample_ratio": 0.8947368421052632,
+      "image": "Misc_156"
+    },
+    {
+      "level": "1/2",
+      "scale": 2,
+      "peak_retention": 0.8620044589042664,
+      "centroid_drift_px": 0.23302773541362612,
+      "sample_ratio": 0.8,
+      "image": "Misc_156"
+    },
+    {
+      "level": "1/4",
+      "scale": 4,
+      "peak_retention": 0.9556356072425842,
+      "centroid_drift_px": 0.0,
+      "sample_ratio": 1.0,
+      "image": "Misc_156"
+    },
+    {
+      "level": "1/8",
+      "scale": 8,
+      "peak_retention": 0.0,
+      "centroid_drift_px": 0.0,
+      "sample_ratio": 0.0,
+      "image": "Misc_156"
+    },
+    {
+      "level": "1/1",
+      "scale": 1,
+      "peak_retention": 0.7872248291969299,
+      "centroid_drift_px": 0.14289252048188858,
+      "sample_ratio": 0.8888888888888888,
+      "image": "Misc_162"
+    },
+    {
+      "level": "1/2",
+      "scale": 2,
+      "peak_retention": 0.7981741428375244,
+      "centroid_drift_px": 0.05978522920878194,
+      "sample_ratio": 1.0,
+      "image": "Misc_162"
+    },
+    {
+      "level": "1/4",
+      "scale": 4,
+      "peak_retention": 1.024993658065796,
+      "centroid_drift_px": 0.73868549964061,
+      "sample_ratio": 0.5,
+      "image": "Misc_162"
+    },
+    {
+      "level": "1/8",
+      "scale": 8,
+      "peak_retention": 3.023559331893921,
+      "centroid_drift_px": 0.0,
+      "sample_ratio": 1.0,
+      "image": "Misc_162"
+    },
+    {
+      "level": "1/1",
+      "scale": 1,
+      "peak_retention": 0.7046183943748474,
+      "centroid_drift_px": 0.12241226394200266,
+      "sample_ratio": 0.8181818181818182,
+      "image": "Misc_164"
+    },
+    {
+      "level": "1/2",
+      "scale": 2,
+      "peak_retention": 0.7628769278526306,
+      "centroid_drift_px": 0.1378110148931242,
+      "sample_ratio": 1.0,
+      "image": "Misc_164"
+    },
+    {
+      "level": "1/4",
+      "scale": 4,
+      "peak_retention": 1.5001193284988403,
+      "centroid_drift_px": 0.0,
+      "sample_ratio": 1.0,
+      "image": "Misc_164"
+    },
+    {
+      "level": "1/8",
+      "scale": 8,
+      "peak_retention": 0.0,
+      "centroid_drift_px": 0.0,
+      "sample_ratio": 0.0,
+      "image": "Misc_164"
+    },
+    {
+      "level": "1/1",
+      "scale": 1,
+      "peak_retention": 2.0321149826049805,
+      "centroid_drift_px": 0.07277392608698463,
+      "sample_ratio": 1.0,
+      "image": "Misc_173"
+    },
+    {
+      "level": "1/2",
+      "scale": 2,
+      "peak_retention": 1.795710802078247,
+      "centroid_drift_px": 0.10182613490576387,
+      "sample_ratio": 1.0,
+      "image": "Misc_173"
+    },
+    {
+      "level": "1/4",
+      "scale": 4,
+      "peak_retention": 1.3960645198822021,
+      "centroid_drift_px": 0.0,
+      "sample_ratio": 1.0,
+      "image": "Misc_173"
+    },
+    {
+      "level": "1/8",
+      "scale": 8,
+      "peak_retention": 0.0,
+      "centroid_drift_px": 0.0,
+      "sample_ratio": 0.0,
+      "image": "Misc_173"
+    },
+    {
+      "level": "1/1",
+      "scale": 1,
+      "peak_retention": 2.417898416519165,
+      "centroid_drift_px": 0.09124032797905648,
+      "sample_ratio": 0.8571428571428571,
+      "image": "Misc_176"
+    },
+    {
+      "level": "1/2",
+      "scale": 2,
+      "peak_retention": 2.7192628383636475,
+      "centroid_drift_px": 0.28847638103420725,
+      "sample_ratio": 0.8,
+      "image": "Misc_176"
+    },
+    {
+      "level": "1/4",
+      "scale": 4,
+      "peak_retention": 1.9818917512893677,
+      "centroid_drift_px": 0.28581742832534474,
+      "sample_ratio": 1.0,
+      "image": "Misc_176"
+    },
+    {
+      "level": "1/8",
+      "scale": 8,
+      "peak_retention": 6.391010761260986,
+      "centroid_drift_px": 0.0,
+      "sample_ratio": 1.0,
+      "image": "Misc_176"
+    },
+    {
+      "level": "1/1",
+      "scale": 1,
+      "peak_retention": 2.5518016815185547,
+      "centroid_drift_px": 0.17737898809392114,
+      "sample_ratio": 0.8095238095238095,
+      "image": "Misc_177"
+    },
+    {
+      "level": "1/2",
+      "scale": 2,
+      "peak_retention": 2.7399096488952637,
+      "centroid_drift_px": 0.1089997667175517,
+      "sample_ratio": 0.8,
+      "image": "Misc_177"
+    },
+    {
+      "level": "1/4",
+      "scale": 4,
+      "peak_retention": 2.3401238918304443,
+      "centroid_drift_px": 0.6756573706957738,
+      "sample_ratio": 0.5,
+      "image": "Misc_177"
+    },
+    {
+      "level": "1/8",
+      "scale": 8,
+      "peak_retention": 0.0,
+      "centroid_drift_px": 0.0,
+      "sample_ratio": 0.0,
+      "image": "Misc_177"
+    },
+    {
+      "level": "1/1",
+      "scale": 1,
+      "peak_retention": 3.0155959129333496,
+      "centroid_drift_px": 0.17177000596424655,
+      "sample_ratio": 1.0,
+      "image": "Misc_178"
+    },
+    {
+      "level": "1/2",
+      "scale": 2,
+      "peak_retention": 2.6253597736358643,
+      "centroid_drift_px": 0.15814767041405275,
+      "sample_ratio": 1.0,
+      "image": "Misc_178"
+    },
+    {
+      "level": "1/4",
+      "scale": 4,
+      "peak_retention": 0.0,
+      "centroid_drift_px": 0.0,
+      "sample_ratio": 0.0,
+      "image": "Misc_178"
+    },
+    {
+      "level": "1/8",
+      "scale": 8,
+      "peak_retention": 0.0,
+      "centroid_drift_px": 0.0,
+      "sample_ratio": 0.0,
+      "image": "Misc_178"
+    },
+    {
+      "level": "1/1",
+      "scale": 1,
+      "peak_retention": 1.3475310802459717,
+      "centroid_drift_px": 0.02205349715086644,
+      "sample_ratio": 1.0,
+      "image": "Misc_181"
+    },
+    {
+      "level": "1/2",
+      "scale": 2,
+      "peak_retention": 1.3559032678604126,
+      "centroid_drift_px": 0.11773534047267359,
+      "sample_ratio": 1.0,
+      "image": "Misc_181"
+    },
+    {
+      "level": "1/4",
+      "scale": 4,
+      "peak_retention": 0.8678821921348572,
+      "centroid_drift_px": 0.0,
+      "sample_ratio": 1.0,
+      "image": "Misc_181"
+    },
+    {
+      "level": "1/8",
+      "scale": 8,
+      "peak_retention": 0.0,
+      "centroid_drift_px": 0.0,
+      "sample_ratio": 0.0,
+      "image": "Misc_181"
+    },
+    {
+      "level": "1/1",
+      "scale": 1,
+      "peak_retention": 2.5366039276123047,
+      "centroid_drift_px": 8.800275609960174,
+      "sample_ratio": 0.6,
+      "image": "Misc_185"
+    },
+    {
+      "level": "1/2",
+      "scale": 2,
+      "peak_retention": 2.1859426498413086,
+      "centroid_drift_px": 8.13232664502229,
+      "sample_ratio": 0.5454545454545454,
+      "image": "Misc_185"
+    },
+    {
+      "level": "1/4",
+      "scale": 4,
+      "peak_retention": 1.9544084072113037,
+      "centroid_drift_px": 31.49725204773214,
+      "sample_ratio": 1.0,
+      "image": "Misc_185"
+    },
+    {
+      "level": "1/8",
+      "scale": 8,
+      "peak_retention": 0.0,
+      "centroid_drift_px": 0.0,
+      "sample_ratio": 0.0,
+      "image": "Misc_185"
+    },
+    {
+      "level": "1/1",
+      "scale": 1,
+      "peak_retention": 2.9109296798706055,
+      "centroid_drift_px": 0.24191203452461046,
+      "sample_ratio": 0.7058823529411765,
+      "image": "Misc_186"
+    },
+    {
+      "level": "1/2",
+      "scale": 2,
+      "peak_retention": 2.533425807952881,
+      "centroid_drift_px": 0.4238636227388497,
+      "sample_ratio": 1.0,
+      "image": "Misc_186"
+    },
+    {
+      "level": "1/4",
+      "scale": 4,
+      "peak_retention": 1.883134126663208,
+      "centroid_drift_px": 0.2051293225460995,
+      "sample_ratio": 1.0,
+      "image": "Misc_186"
+    },
+    {
+      "level": "1/8",
+      "scale": 8,
+      "peak_retention": 0.0,
+      "centroid_drift_px": 0.0,
+      "sample_ratio": 0.0,
+      "image": "Misc_186"
+    },
+    {
+      "level": "1/1",
+      "scale": 1,
+      "peak_retention": 0.9808199405670166,
+      "centroid_drift_px": 0.15912793360445504,
+      "sample_ratio": 0.5555555555555556,
+      "image": "Misc_188"
+    },
+    {
+      "level": "1/2",
+      "scale": 2,
+      "peak_retention": 1.2906699180603027,
+      "centroid_drift_px": 0.0,
+      "sample_ratio": 1.0,
+      "image": "Misc_188"
+    },
+    {
+      "level": "1/4",
+      "scale": 4,
+      "peak_retention": 1.1182219982147217,
+      "centroid_drift_px": 0.0,
+      "sample_ratio": 1.0,
+      "image": "Misc_188"
+    },
+    {
+      "level": "1/8",
+      "scale": 8,
+      "peak_retention": 0.0,
+      "centroid_drift_px": 0.0,
+      "sample_ratio": 0.0,
+      "image": "Misc_188"
+    },
+    {
+      "level": "1/1",
+      "scale": 1,
+      "peak_retention": 2.0518033504486084,
+      "centroid_drift_px": 0.19511523962338195,
+      "sample_ratio": 0.8421052631578947,
+      "image": "Misc_189"
+    },
+    {
+      "level": "1/2",
+      "scale": 2,
+      "peak_retention": 2.9638428688049316,
+      "centroid_drift_px": 0.4290670313303568,
+      "sample_ratio": 0.6666666666666666,
+      "image": "Misc_189"
+    },
+    {
+      "level": "1/4",
+      "scale": 4,
+      "peak_retention": 1.984787940979004,
+      "centroid_drift_px": 0.0,
+      "sample_ratio": 1.0,
+      "image": "Misc_189"
+    },
+    {
+      "level": "1/8",
+      "scale": 8,
+      "peak_retention": 0.0,
+      "centroid_drift_px": 0.0,
+      "sample_ratio": 0.0,
+      "image": "Misc_189"
+    },
+    {
+      "level": "1/1",
+      "scale": 1,
+      "peak_retention": 1.621511697769165,
+      "centroid_drift_px": 0.35219163617316457,
+      "sample_ratio": 0.7777777777777778,
+      "image": "Misc_19"
+    },
+    {
+      "level": "1/2",
+      "scale": 2,
+      "peak_retention": 2.2100672721862793,
+      "centroid_drift_px": 0.13282043893169912,
+      "sample_ratio": 0.8333333333333334,
+      "image": "Misc_19"
+    },
+    {
+      "level": "1/4",
+      "scale": 4,
+      "peak_retention": 0.8005169034004211,
+      "centroid_drift_px": 0.0,
+      "sample_ratio": 1.0,
+      "image": "Misc_19"
+    },
+    {
+      "level": "1/8",
+      "scale": 8,
+      "peak_retention": 0.0,
+      "centroid_drift_px": 0.0,
+      "sample_ratio": 0.0,
+      "image": "Misc_19"
+    },
+    {
+      "level": "1/1",
+      "scale": 1,
+      "peak_retention": 1.2809876203536987,
+      "centroid_drift_px": 0.14071869429236403,
+      "sample_ratio": 0.75,
+      "image": "Misc_193"
+    },
+    {
+      "level": "1/2",
+      "scale": 2,
+      "peak_retention": 2.135401964187622,
+      "centroid_drift_px": 0.25085447049053755,
+      "sample_ratio": 1.0,
+      "image": "Misc_193"
+    },
+    {
+      "level": "1/4",
+      "scale": 4,
+      "peak_retention": 0.0,
+      "centroid_drift_px": 0.0,
+      "sample_ratio": 0.0,
+      "image": "Misc_193"
+    },
+    {
+      "level": "1/8",
+      "scale": 8,
+      "peak_retention": 0.0,
+      "centroid_drift_px": 0.0,
+      "sample_ratio": 0.0,
+      "image": "Misc_193"
+    },
+    {
+      "level": "1/1",
+      "scale": 1,
+      "peak_retention": 0.7972889542579651,
+      "centroid_drift_px": 0.1113904584484208,
+      "sample_ratio": 0.9090909090909091,
+      "image": "Misc_196"
+    },
+    {
+      "level": "1/2",
+      "scale": 2,
+      "peak_retention": 1.1425367593765259,
+      "centroid_drift_px": 0.12347792251093123,
+      "sample_ratio": 1.0,
+      "image": "Misc_196"
+    },
+    {
+      "level": "1/4",
+      "scale": 4,
+      "peak_retention": 0.0,
+      "centroid_drift_px": 0.0,
+      "sample_ratio": 0.0,
+      "image": "Misc_196"
+    },
+    {
+      "level": "1/8",
+      "scale": 8,
+      "peak_retention": 0.0,
+      "centroid_drift_px": 0.0,
+      "sample_ratio": 0.0,
+      "image": "Misc_196"
+    },
+    {
+      "level": "1/1",
+      "scale": 1,
+      "peak_retention": 1.4426450729370117,
+      "centroid_drift_px": 0.10964954702796456,
+      "sample_ratio": 0.8333333333333334,
+      "image": "Misc_197"
+    },
+    {
+      "level": "1/2",
+      "scale": 2,
+      "peak_retention": 1.6948485374450684,
+      "centroid_drift_px": 0.32290041576454315,
+      "sample_ratio": 1.0,
+      "image": "Misc_197"
+    },
+    {
+      "level": "1/4",
+      "scale": 4,
+      "peak_retention": 1.197365164756775,
+      "centroid_drift_px": 0.20724153505538823,
+      "sample_ratio": 1.0,
+      "image": "Misc_197"
+    },
+    {
+      "level": "1/8",
+      "scale": 8,
+      "peak_retention": 0.0,
+      "centroid_drift_px": 0.0,
+      "sample_ratio": 0.0,
+      "image": "Misc_197"
+    },
+    {
+      "level": "1/1",
+      "scale": 1,
+      "peak_retention": 1.2964669466018677,
+      "centroid_drift_px": 0.23894778647678944,
+      "sample_ratio": 0.896551724137931,
+      "image": "Misc_199"
+    },
+    {
+      "level": "1/2",
+      "scale": 2,
+      "peak_retention": 1.5576317310333252,
+      "centroid_drift_px": 0.016888111753533643,
+      "sample_ratio": 1.0,
+      "image": "Misc_199"
+    },
+    {
+      "level": "1/4",
+      "scale": 4,
+      "peak_retention": 1.8644294738769531,
+      "centroid_drift_px": 0.3615409240965022,
+      "sample_ratio": 1.0,
+      "image": "Misc_199"
+    },
+    {
+      "level": "1/8",
+      "scale": 8,
+      "peak_retention": 0.0,
+      "centroid_drift_px": 0.0,
+      "sample_ratio": 0.0,
+      "image": "Misc_199"
+    },
+    {
+      "level": "1/1",
+      "scale": 1,
+      "peak_retention": 1.0479525327682495,
+      "centroid_drift_px": 0.10194075512077991,
+      "sample_ratio": 0.9,
+      "image": "Misc_20"
+    },
+    {
+      "level": "1/2",
+      "scale": 2,
+      "peak_retention": 1.2912206649780273,
+      "centroid_drift_px": 0.21473861626709148,
+      "sample_ratio": 0.75,
+      "image": "Misc_20"
+    },
+    {
+      "level": "1/4",
+      "scale": 4,
+      "peak_retention": 1.8503429889678955,
+      "centroid_drift_px": 0.7339994707168671,
+      "sample_ratio": 0.5,
+      "image": "Misc_20"
+    },
+    {
+      "level": "1/8",
+      "scale": 8,
+      "peak_retention": 1.5690022706985474,
+      "centroid_drift_px": 0.0,
+      "sample_ratio": 1.0,
+      "image": "Misc_20"
+    }
+  ]
+}

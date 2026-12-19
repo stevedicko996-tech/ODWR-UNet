@@ -18,6 +18,7 @@
 from __future__ import annotations
 
 import argparse
+import copy
 import csv
 import json
 import math
@@ -73,9 +74,27 @@ ABLATIONS: Dict[str, Dict] = {
     # A10：上采样换成「逆小波 + 双线性」双分支（= 完整模型）
     "A10": dict(msblock=True, dsconv=True, ca=True, spa=True, xattn=True,
                 up_mode="haar"),
+    # ---- ODWR-UNet ablation ladder (ICCAR 2027) ----
+    # A0: plain U-Net, all modules OFF, no wavelet, no prior, no deep supervision
+    "ODWR_A0": dict(msblock=False, dsconv=False, ca=False, spa=False, xattn=False,
+                    up_mode="bilinear", down_mode="plain", use_prior=False, deep=False),
+    # A1: A0 + WaveletDown
+    "ODWR_A1": dict(msblock=False, dsconv=False, ca=False, spa=False, xattn=False,
+                    up_mode="bilinear", down_mode="wavelet", use_prior=False, deep=False),
+    # A2: A1 + UpDual (haar upsampling)
+    "ODWR_A2": dict(msblock=False, dsconv=False, ca=False, spa=False, xattn=False,
+                    up_mode="haar", down_mode="wavelet", use_prior=False, deep=False),
+    # A3: A2 + memory cross-attention + gated skip + MSBlock + DSConv + CA
+    "ODWR_A3": dict(msblock=True, dsconv=True, ca=True, spa=True, xattn=True,
+                    up_mode="haar", down_mode="wavelet", use_prior=False, deep=False),
+    # A4: A3 + zero-param prior + multi-scale heads (full ODWR-UNet)
+    "ODWR_A4": dict(msblock=True, dsconv=True, ca=True, spa=True, xattn=True,
+                    up_mode="haar", down_mode="wavelet", use_prior=True, deep=True),
 }
 FULL = ABLATIONS["A10"]
 MODEL_KEYS = list(FULL.keys())
+# ODWR keys have extra fields (down_mode, use_prior, deep)
+ODWR_MODEL_KEYS = list(ABLATIONS["ODWR_A4"].keys())
 
 
 def parse_args() -> argparse.Namespace:
@@ -86,6 +105,8 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--splits_dir", default="splits_std", help="划分目录（make_splits_std.py 生成）")
     p.add_argument("--datasets", default="IRSTD-1k",
                    help="逗号分隔，可多数据集拼接训练，如 IRSTD-1k,NUDT-SIRST")
+    p.add_argument("--test_datasets", default="",
+                   help="可选：测试与 best checkpoint 选择用的数据集；默认与 --datasets 相同")
     p.add_argument("--crop", type=int, default=0,
                    help="训练随机裁剪边长。默认 0 = 原图直送（不改尺寸，三个数据集都按原始分辨率进网络）")
     p.add_argument("--bucket", dest="bucket", action="store_true", default=True,
@@ -109,15 +130,22 @@ def parse_args() -> argparse.Namespace:
                    help="空转：WTConv 已移出网络，仅为兼容旧命令行")
     p.add_argument("--no_deep", action="store_true",
                    help="关掉深监督与门监督（只留主头损失；预测图照常出）")
-    p.add_argument("--up_mode", default="auto", choices=["auto", "haar", "deconv", "bilinear"],
+    p.add_argument("--up_mode", default="auto", choices=["auto", "haar", "deconv", "bilinear", "pixelshuffle"],
                    help="覆盖 --ablate 里的上采样档（auto=按档位）")
+    p.add_argument("--down_mode", default="auto", choices=["auto", "plain", "wavelet", "hwd"],
+                   help="覆盖 --ablate 里的下采样档（auto=按档位）；hwd = 单分支 Haar+1x1 投影，"
+                        "用于 U-Net+HWD 对照。ODWR 消融中 A0=plain、A1–A4=wavelet")
     # 训练
     p.add_argument("--epochs", type=int, default=150)
     p.add_argument("--batch", type=int, default=4)
     p.add_argument("--lr", type=float, default=1e-3)
     p.add_argument("--weight_decay", type=float, default=1e-4)
+    p.add_argument("--ema_decay", type=float, default=0.0,
+                   help=">0 启用 EMA（如 0.9995）：测试与 best checkpoint 用 EMA 权重")
     p.add_argument("--grad_clip", type=float, default=1.0, help="梯度裁剪范数，0=不裁")
     p.add_argument("--amp", action="store_true", help="混合精度（MPS 上收益很小，默认关）")
+    p.add_argument("--grad_ckpt", action="store_true", help="激活检查点（省显存，适合 6GB 卡跑 aligned/512）")
+    p.add_argument("--accum", type=int, default=1, help="梯度累积步数（等效 batch = batch * accum）")
     p.add_argument("--seed", type=int, default=42)
     p.add_argument("--test_every", type=int, default=50,
                    help="每 N 轮用当前权重在测试集上评一次并更新最佳权重（最后一轮必评）")
@@ -140,6 +168,12 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--w_prior", type=float, default=0.1,
                    help="空转：模型不输出 prior，该项永不触发")
     p.add_argument("--w_gate", type=float, default=0.1)
+    p.add_argument("--w_boundary", type=float, default=0.0,
+                   help="EXP-016：GT 轮廓带上的 BCE 权重（0 = 关闭）")
+    p.add_argument("--boundary_k", type=int, default=5,
+                   help="轮廓带核大小（dilate_k - erode_k），5 = 内外各 2 px")
+    p.add_argument("--save_every", type=int, default=0,
+                   help="每 N 轮另存 ema_epNNN.pt（0 = 不存）；用于之后在 val 上选 checkpoint")
     p.add_argument("--neg_weight", type=float, default=0.5, help="focal 负类权重 w_neg")
     # 设备与产物
     p.add_argument("--device", default="auto", help="auto/cpu/mps/cuda")
@@ -151,11 +185,14 @@ def parse_args() -> argparse.Namespace:
 
 def model_kwargs(a: argparse.Namespace) -> Dict:
     cfg = dict(ABLATIONS[a.ablate])
-    cfg["deep"] = not a.no_deep
+    if "deep" not in cfg:
+        cfg["deep"] = not a.no_deep
     cfg["ms_fuse_on"] = bool(a.ms_fuse)
     cfg["xa_v"] = a.xa_v
     if a.up_mode != "auto":
         cfg["up_mode"] = a.up_mode
+    if getattr(a, "down_mode", "auto") != "auto":
+        cfg["down_mode"] = a.down_mode
     cfg["attn_budget"] = a.attn_budget
     cfg["attn_dim"] = a.attn_dim
     cfg["attn_heads"] = a.attn_heads
@@ -170,13 +207,16 @@ def model_kwargs(a: argparse.Namespace) -> Dict:
     return cfg
 
 
-def build_from_cfg(cfg: Dict) -> DAWUNet:
+def build_from_cfg(cfg: Dict, use_ckpt: bool = False) -> DAWUNet:
     kw = {k: cfg[k] for k in MODEL_KEYS if k in cfg}
     kw.update(deep=cfg.get("deep", True), attn_budget=cfg.get("attn_budget", 1024),
               attn_dim=cfg.get("attn_dim", 64), attn_heads=cfg.get("attn_heads", 4),
               win=cfg.get("win", 8), wt_level=cfg.get("wt_level", 2),
               ms_fuse_on=cfg.get("ms_fuse_on", False),
-              xa_v=cfg.get("xa_v", "memory"))
+              xa_v=cfg.get("xa_v", "memory"),
+              down_mode=cfg.get("down_mode", "wavelet"),
+              use_prior=cfg.get("use_prior", True),
+              use_ckpt=use_ckpt)
     width = cfg.get("width", "lite")
     if isinstance(width, (list, tuple)):
         return build_model("lite", width=width, **kw)
@@ -185,7 +225,8 @@ def build_from_cfg(cfg: Dict) -> DAWUNet:
 
 @torch.no_grad()
 def evaluate(model: DAWUNet, loader: DataLoader, device: torch.device,
-             loss_fn: Optional[DAWUNetLoss] = None, keep_raw: bool = True):
+             loss_fn: Optional[DAWUNetLoss] = None, keep_raw: bool = True,
+             amp: bool = False):
     model.eval()
     ev = SegEvaluator(thr=0.5, keep_raw=keep_raw)
     tot_loss = 0.0
@@ -194,14 +235,20 @@ def evaluate(model: DAWUNet, loader: DataLoader, device: torch.device,
         img = batch["image"].to(device, non_blocking=True)
         msk = batch["mask"].to(device, non_blocking=True)
         val = batch["valid"].to(device, non_blocking=True)
-        out = model(img)
+        with torch.autocast(device_type=device.type, dtype=torch.float16, enabled=amp):
+            out = model(img)
         if loss_fn is not None:
-            l = loss_fn(out, msk, val)["loss"]
+            with torch.autocast(device_type=device.type, enabled=False):
+                l = loss_fn(out, msk, val)["loss"]
             tot_loss += float(l)
             n += 1
-        prob = torch.softmax(out["logits"], dim=1)[:, 1:2]
+        prob = torch.softmax(out["logits"].float(), dim=1)[:, 1:2]
+        if not torch.isfinite(prob).all():
+            raise RuntimeError("sorties non finies (NaN/inf) : évaluation refusée. "
+                               "Un prédicteur tout-NaN donnerait IoU 0 / Fa 0, "
+                               "indistinguable d'une vraie mesure ratée.")
         for i in range(img.shape[0]):
-            ev.update(prob[i, 0].float().cpu().numpy(),
+            ev.update(prob[i, 0].cpu().numpy(),
                       msk[i, 0].cpu().numpy(),
                       val[i, 0].cpu().numpy(), thr=0.5)
     s = ev.summary()
@@ -222,18 +269,45 @@ def grad_total_norm(params) -> torch.Tensor:
 
 
 def params_finite(model: DAWUNet) -> bool:
-    """整网权重是否全部有限（每轮存盘前查一次，避免把 nan 权重写成 last.pt）。"""
+    """整网权重与缓冲区（BN 的 running_mean/running_var）是否全部有限。
+
+    ⚠ EXP-002：只查 parameters() 会漏掉 73 个 buffer，BN 的 running_* 被 nan 污染后
+    参数仍全部有限，旧版会照常把 last.pt 写成不可恢复的状态。这里两者都查。
+    """
+    tensors = [p.detach() for p in model.parameters()]
+    tensors += [b.detach() for b in model.buffers() if b.is_floating_point()]
     try:
-        n = torch.stack([t.float().norm() for t in torch._foreach_norm(
-            [p.detach() for p in model.parameters()])]).sum()
+        n = torch.stack(torch._foreach_norm(tensors)).sum()
     except Exception:
-        n = torch.stack([p.detach().float().pow(2).sum()
-                         for p in model.parameters()]).sum()
+        n = torch.stack([t.float().pow(2).sum() for t in tensors]).sum()
     return bool(torch.isfinite(n).item())
 
 
+class ModelEMA:
+    """指数滑动平均：平滑逐 epoch 的 IoU 振荡（SWA 验证有效后加的）。
+    训练照常更新 raw 权重；测试/ best checkpoint 用 EMA 权重。
+    BN running_* 直接复制（不参与梯度），浮点参数做 ema。"""
+
+    def __init__(self, model: torch.nn.Module, decay: float = 0.9995):
+        self.decay = float(decay)
+        self.steps = 0
+        self.module = copy.deepcopy(model).eval()
+        for p in self.module.parameters():
+            p.requires_grad_(False)
+
+    @torch.no_grad()
+    def update(self, model: torch.nn.Module) -> None:
+        # warmup：初期 decay 小（EMA≈raw），避免随机初始化权重长期残留（0.9995^2500≈0.28！）
+        self.steps += 1
+        d = min(self.decay, (1.0 + self.steps) / (10.0 + self.steps))
+        for ep, p in zip(self.module.parameters(), model.parameters()):
+            ep.mul_(d).add_(p.detach(), alpha=1.0 - d)
+        for eb, b in zip(self.module.buffers(), model.buffers()):
+            eb.copy_(b)
+
+
 def train_one_epoch(model, loader, loss_fn, opt, scaler, device, epoch, epochs,
-                    grad_clip=1.0, amp=False, max_steps=0) -> Dict[str, float]:
+                    grad_clip=1.0, amp=False, max_steps=0, accum=1, ema=None) -> Dict[str, float]:
     """一个 epoch。
 
     ★ 数值护栏（epoch 30 整网塌成 nan 后补的）：
@@ -245,38 +319,73 @@ def train_one_epoch(model, loader, loss_fn, opt, scaler, device, epoch, epochs,
     model.train()
     tot, tot_main, tot_deep = 0.0, 0.0, 0.0
     n, skipped = 0, 0
+    accum = max(1, int(accum))
+    n_total = len(loader) if not max_steps else min(len(loader), max_steps)
     ev = SegEvaluator(thr=0.5, keep_raw=False)   # 训练批上的即时 IoU / nIoU（只做监控）
     t0 = time.time()
     pbar = tqdm(loader, desc=f"epoch {epoch}/{epochs}", ncols=88, leave=False)
+    opt.zero_grad(set_to_none=True)
     for i, batch in enumerate(pbar):
         img = batch["image"].to(device, non_blocking=True)
         msk = batch["mask"].to(device, non_blocking=True)
         val = batch["valid"].to(device, non_blocking=True)
 
-        opt.zero_grad(set_to_none=True)
         clip = grad_clip if grad_clip > 0 else 1e9        # 为了照样拿到 total_norm
+        is_step = ((i + 1) % accum == 0) or (i + 1 >= n_total)
         if amp:
             with torch.autocast(device_type=device.type, dtype=torch.float16):
                 out = model(img)
+            with torch.autocast(device_type=device.type, enabled=False):
                 res = loss_fn(out, msk, val)
                 loss = res["loss"]
             if not torch.isfinite(loss):
                 skipped += 1
+                opt.zero_grad(set_to_none=True)
                 pbar.set_postfix(loss="nan-skip", skip=skipped)
                 continue
+            scaled_loss = loss / accum
             if scaler is not None:
-                scaler.scale(loss).backward()
-                scaler.unscale_(opt)
-                total = torch.nn.utils.clip_grad_norm_(model.parameters(), clip)
-                if not torch.isfinite(total):
-                    skipped += 1
+                scaler.scale(scaled_loss).backward()
+                if is_step:
+                    scaler.unscale_(opt)
+                    total = torch.nn.utils.clip_grad_norm_(model.parameters(), clip)
+                    if not torch.isfinite(total):
+                        skipped += 1
+                        opt.zero_grad(set_to_none=True)
+                        scaler.update()
+                        pbar.set_postfix(loss="nan-skip", skip=skipped)
+                        continue
+                    scaler.step(opt)
+                    scaler.update()
                     opt.zero_grad(set_to_none=True)
-                    pbar.set_postfix(loss="nan-skip", skip=skipped)
-                    continue
-                scaler.step(opt)
-                scaler.update()
+                    if ema is not None:
+                        ema.update(model)
             else:
-                loss.backward()
+                scaled_loss.backward()
+                if is_step:
+                    total = torch.nn.utils.clip_grad_norm_(model.parameters(), clip)
+                    if not torch.isfinite(total):
+                        skipped += 1
+                        opt.zero_grad(set_to_none=True)
+                        pbar.set_postfix(loss="nan-skip", skip=skipped)
+                        continue
+                    opt.step()
+                    opt.zero_grad(set_to_none=True)
+                    if ema is not None:
+                        ema.update(model)
+        else:
+            out = model(img)
+            res = loss_fn(out, msk, val)
+            loss = res["loss"]
+            if not torch.isfinite(loss):
+                skipped += 1
+                opt.zero_grad(set_to_none=True)
+                pbar.set_postfix(loss="nan-skip", skip=skipped)
+                continue
+            (loss / accum).backward()
+            if is_step:
+                # clip_grad_norm_ 顺手把 total_norm 返回给我们：复用这一次归约，
+                # 不额外多花一次 283 个张量的 foreach norm（实测那一步要 0.12 s/step）
                 total = torch.nn.utils.clip_grad_norm_(model.parameters(), clip)
                 if not torch.isfinite(total):
                     skipped += 1
@@ -284,24 +393,9 @@ def train_one_epoch(model, loader, loss_fn, opt, scaler, device, epoch, epochs,
                     pbar.set_postfix(loss="nan-skip", skip=skipped)
                     continue
                 opt.step()
-        else:
-            out = model(img)
-            res = loss_fn(out, msk, val)
-            loss = res["loss"]
-            if not torch.isfinite(loss):
-                skipped += 1
-                pbar.set_postfix(loss="nan-skip", skip=skipped)
-                continue
-            loss.backward()
-            # clip_grad_norm_ 顺手把 total_norm 返回给我们：复用这一次归约，
-            # 不额外多花一次 283 个张量的 foreach norm（实测那一步要 0.12 s/step）
-            total = torch.nn.utils.clip_grad_norm_(model.parameters(), clip)
-            if not torch.isfinite(total):
-                skipped += 1
                 opt.zero_grad(set_to_none=True)
-                pbar.set_postfix(loss="nan-skip", skip=skipped)
-                continue
-            opt.step()
+                if ema is not None:
+                    ema.update(model)
 
         tot += float(loss.detach())
         tot_main += float(res["parts"]["main"])
@@ -330,7 +424,11 @@ def main() -> None:
     a = parse_args()
     set_seed(a.seed)
     device = get_device(a.device)
+    if device.type == "cuda":
+        torch.backends.cudnn.benchmark = True
     datasets = [s.strip() for s in a.datasets.split(",") if s.strip()]
+    test_datasets = ([s.strip() for s in a.test_datasets.split(",") if s.strip()]
+                     if a.test_datasets else datasets)
     tag = a.tag or f"{a.ablate}_{a.width}_{datasets[0]}_c{a.crop or 'full'}_b{a.batch}_s{a.seed}"
     out_dir = os.path.join(a.out, tag)
     os.makedirs(out_dir, exist_ok=True)
@@ -338,7 +436,7 @@ def main() -> None:
     # ---- 数据：只有 train / test，没有 val
     train_ds = build_dataset(a.data_root, a.splits_dir, datasets, "train",
                              crop=a.crop, augment=True)
-    test_ds = build_dataset(a.data_root, a.splits_dir, datasets, "test", crop=0, augment=False)
+    test_ds = build_dataset(a.data_root, a.splits_dir, test_datasets, "test", crop=0, augment=False)
     collate = PadCollate()
     pin = (device.type == "cuda")
     if a.crop == 0 and a.bucket:
@@ -361,7 +459,7 @@ def main() -> None:
 
     # ---- 模型
     cfg = model_kwargs(a)
-    model = build_from_cfg(cfg).to(device)
+    model = build_from_cfg(cfg, use_ckpt=a.grad_ckpt).to(device)
     n_par = count_params(model)
     print(f"device={device} | 消融档 {a.ablate} | 宽度 {cfg['width']} | "
           f"参数 {human_num(n_par)} ({n_par/1e6:.2f} M)")
@@ -371,16 +469,18 @@ def main() -> None:
           f"每轮 {len(train_loader)} 批, batch={a.batch}, epochs={a.epochs}")
 
     ms_w = [float(x) for x in a.ms_w.split(",") if x.strip()]
+    _use_deep = cfg.get("deep", not a.no_deep)
     loss_fn = DAWUNetLoss(w_tversky=a.w_tversky, w_focal=a.w_focal, w_deep=a.w_deep,
                           w_prior=a.w_prior, w_gate=a.w_gate, w_neg=a.neg_weight,
-                          use_deep=not a.no_deep, ms_weights=ms_w,
-                          ms_anneal=a.ms_anneal, ms_anneal_pow=a.ms_anneal_pow).to(device)
+                          use_deep=_use_deep, ms_weights=ms_w,
+                          ms_anneal=a.ms_anneal, ms_anneal_pow=a.ms_anneal_pow,
+                          w_boundary=a.w_boundary, boundary_k=a.boundary_k).to(device)
     if a.ms_anneal != "none":
         print(f"深监督退火 {a.ms_anneal}（pow={a.ms_anneal_pow}）："
               f"w 从 {ms_w} 衰减到 0，末轮只剩主头")
     opt = torch.optim.AdamW(model.parameters(), lr=a.lr, weight_decay=a.weight_decay)
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=max(a.epochs, 1))
-    scaler = torch.amp.GradScaler(device.type, enabled=False) if a.amp else None
+    scaler = torch.amp.GradScaler(device.type, init_scale=4096.0, enabled=(device.type == "cuda")) if a.amp else None
 
     start_epoch, best_iou, best_ep = 0, -1.0, 0
     if a.resume:
@@ -388,9 +488,21 @@ def main() -> None:
         r = model.load_state_dict(ck["model"], strict=False)
         if r.unexpected_keys:
             print(f"[resume] 忽略 {len(r.unexpected_keys)} 个已删除模块的键")
+        if not params_finite(model):
+            raise RuntimeError(f"{a.resume} contient des paramètres/buffers non finis "
+                               f"(BN running_* ?) — repartir d'un checkpoint sain")
         if "opt" in ck:
             opt.load_state_dict(ck["opt"])
         start_epoch = ck.get("epoch", 0)
+        _rng = ck.get("rng")
+        if _rng:
+            try:
+                torch.set_rng_state(_rng["torch"])
+                if device.type == "cuda" and _rng.get("cuda"):
+                    torch.cuda.set_rng_state_all(_rng["cuda"])
+                print("[resume] RNG 状态已恢复（续训样本顺序与原轨迹一致）")
+            except Exception as e:
+                print(f"[resume] RNG 恢复失败（忽略，样本顺序会偏移）：{e}")
         if "sched" in ck:
             sched.load_state_dict(ck["sched"])
             # 续训到更多轮时，旧 ckpt 的 T_max 会把 lr 卡在 0（余弦已在旧总轮数处归零）。
@@ -404,7 +516,7 @@ def main() -> None:
                 print(f"[resume] 总轮数 {ck['sched'].get('T_max')} → {a.epochs}，"
                       f"lr 调度重建并从 ep{start_epoch} 接续（lr {sched.get_last_lr()[0]:.2e}）")
         best_iou = ck.get("best_iou", -1.0)
-        best_ep = ck.get("epoch", 0)
+        best_ep = ck.get("best_ep", ck.get("epoch", 0))
         print(f"已恢复 {a.resume}（epoch {start_epoch}）")
 
     save_json(os.path.join(out_dir, "config.json"),
@@ -412,20 +524,37 @@ def main() -> None:
            "device": str(device), "n_train": len(train_ds), "n_test": len(test_ds)})
 
     csv_path = os.path.join(out_dir, "log.csv")
-    csv_f = open(csv_path, "w", newline="", encoding="utf-8")
-    writer = csv.writer(csv_f)
+    hist_path = os.path.join(out_dir, "history.json")
     cols = ("epoch", "lr", "ms_scale", "train_loss", "train_main", "train_deep",
             "train_iou", "train_niou", "test_loss",
             "test_iou", "test_niou", "pd", "fa_ppm", "precision", "recall",
             "fapd_thr", "fapd_ppm", "sec")
-    writer.writerow(cols)
+    resuming = bool(a.resume) and os.path.isfile(csv_path)
+    csv_f = open(csv_path, "a" if resuming else "w", newline="", encoding="utf-8")
+    writer = csv.writer(csv_f)
+    if not resuming:
+        writer.writerow(cols)
     history: List[Dict] = []
+    if resuming and os.path.isfile(hist_path):
+        try:
+            with open(hist_path, "r", encoding="utf-8") as hf:
+                history = json.load(hf)
+        except Exception:
+            history = []
+
+    ema = ModelEMA(model, a.ema_decay) if a.ema_decay > 0 else None
+    if ema is not None and a.resume and os.path.isfile(a.resume):
+        _ck_ema = torch.load(a.resume, map_location=device).get("ema")
+        if _ck_ema is not None:
+            ema.module.load_state_dict(_ck_ema, strict=False)
+            print("[resume] EMA 权重已恢复")
 
     for epoch in range(start_epoch + 1, a.epochs + 1):
         # 深监督退火：按本轮在训练总进度上的位置设缩放（none 时恒为 1.0）
         ms_scale = loss_fn.set_progress((epoch - 1) / max(a.epochs - 1, 1))
         tr = train_one_epoch(model, train_loader, loss_fn, opt, scaler, device,
-                             epoch, a.epochs, a.grad_clip, a.amp, a.max_steps)
+                             epoch, a.epochs, a.grad_clip, a.amp, a.max_steps, a.accum,
+                             ema=ema)
         sched.step()
         lr = opt.param_groups[0]["lr"]
         row = dict(epoch=epoch, lr=lr, ms_scale=round(ms_scale, 5),
@@ -438,7 +567,8 @@ def main() -> None:
         # 提醒：这个"最佳"是拿测试集挑的，只能当回滚点，论文数字仍用固定轮次的 last.pt。
         do_test = (a.test_every > 0 and epoch % a.test_every == 0) or (epoch == a.epochs)
         if do_test and len(test_ds) > 0:
-            s, raw = evaluate(model, test_loader, device, loss_fn, keep_raw=True)
+            eval_model = ema.module if ema is not None else model
+            s, raw = evaluate(eval_model, test_loader, device, loss_fn, keep_raw=True, amp=a.amp)
             # 阈值扫描：主指标 Fa@Pd0.9，扫 0.05–0.95
             thrs = [round(x, 2) for x in np.arange(0.05, 0.96, 0.05)] + [0.96, 0.97, 0.98, 0.99]
             sweep = sweep_thresholds(raw, thrs)
@@ -451,9 +581,9 @@ def main() -> None:
             improved = s["iou"] > best_iou
             if improved:
                 best_iou, best_ep = s["iou"], epoch
-                torch.save({"model": model.state_dict(), "opt": opt.state_dict(),
+                torch.save({"model": eval_model.state_dict(), "opt": opt.state_dict(),
                             "sched": sched.state_dict(), "epoch": epoch,
-                            "best_iou": best_iou, "cfg": cfg, "args": vars(a),
+                            "best_iou": best_iou, "best_ep": best_ep, "cfg": cfg, "args": vars(a),
                             "test": {k: float(v) for k, v in s.items()}},
                            os.path.join(out_dir, "best_test_iou.pt"))
             save_json(os.path.join(out_dir, "sweep_last.json"), sweep)
@@ -473,17 +603,36 @@ def main() -> None:
         history.append({k: (float(v) if isinstance(v, (int, float)) else v) for k, v in row.items()})
         save_json(os.path.join(out_dir, "history.json"), history)
 
+        # 每轮结束清理 CUDA 碎片缓存，防止 200 轮后碎片化拖慢速度（纯性能优化，不改数值）
+        if device.type == "cuda":
+            torch.cuda.empty_cache()
+
         ok = params_finite(model)
         if ok:
+            # 原子写入：先落 last.tmp 再 os.replace。云端抢占/断电中断 torch.save 时，
+            # 直接覆盖 last.pt 会留下半截文件，续训直接失败。
+            _tmp = os.path.join(out_dir, "last.tmp")
             torch.save({"model": model.state_dict(), "opt": opt.state_dict(),
                         "sched": sched.state_dict(), "epoch": epoch,
-                        "best_iou": best_iou, "cfg": cfg, "args": vars(a)},
-                       os.path.join(out_dir, "last.pt"))
+                        "ema": (ema.module.state_dict() if ema is not None else None),
+                        "best_iou": best_iou, "best_ep": best_ep, "cfg": cfg, "args": vars(a),
+                        "rng": {"torch": torch.get_rng_state(),
+                                "cuda": (torch.cuda.get_rng_state_all()
+                                         if device.type == "cuda" else None)}},
+                       _tmp)
+            os.replace(_tmp, os.path.join(out_dir, "last.pt"))
         else:
             # 权重已含 nan：宁可让 last.pt 停在上一轮，也不要把它覆盖成不可恢复的状态
             print(f"  ⚠ epoch {epoch} 权重含 nan/inf，last.pt 保持上一轮，训练终止。"
                   f"回退用 --resume {os.path.join(out_dir, 'best_test_iou.pt')}")
             break
+        # 定期的 EMA 快照：EXP-016 显示 val 峰值常早于最后一轮，只有 last.pt 无法按 val 选模型
+        # EXP-020：EMA 会滞后/穿过振荡的「膨胀相」（ep50 val 0,599 vs raw 0,679），
+        # 因此同时保存 raw 权重，便于按 val 选择 (epoch, ema|model)。
+        if a.save_every and ema is not None and epoch % a.save_every == 0:
+            torch.save({"ema": ema.module.state_dict(), "model": model.state_dict(),
+                        "epoch": epoch, "cfg": cfg, "args": vars(a)},
+                       os.path.join(out_dir, f"ema_ep{epoch:03d}.pt"))
         if epoch == start_epoch + 1 and a.max_steps:
             print("（--max_steps 试跑：只跑 1 轮）")
             break

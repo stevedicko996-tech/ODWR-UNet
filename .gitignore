@@ -1,14 +1,12 @@
+_tmp/
 __pycache__/
 *.pyc
 *.pth
 *.pt
 *.pkl
-models/
+*.log
 .DS_Store
-
-
 *.zip
+models/
 IRSTD-1k/
-datasets/*/images/
-datasets/*/masks/
 datasets/

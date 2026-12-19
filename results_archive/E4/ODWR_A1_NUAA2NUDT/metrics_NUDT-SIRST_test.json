@@ -1,0 +1,17 @@
+{
+  "dataset": "NUDT-SIRST",
+  "split": "test",
+  "threshold": 0.5,
+  "n_images": 664,
+  "Pd": 0.780041,
+  "Fa_ppm": 1184.49,
+  "IoU": 0.352268,
+  "TP": 18866,
+  "FP": 51544,
+  "FN": 9449,
+  "n_gt_targets": 982,
+  "n_detected": 766,
+  "iou_def": "mean_per_image",
+  "pd_def": "centroid_tol_3px",
+  "fa_def": "fp_pixels/total_pixels*1e6"
+}

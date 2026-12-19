@@ -1,0 +1,17 @@
+{
+  "dataset": "NUAA-SIRST",
+  "split": "test",
+  "threshold": 0.5,
+  "n_images": 214,
+  "Pd": 0.954373,
+  "Fa_ppm": 73.2,
+  "IoU": 0.770921,
+  "TP": 6962,
+  "FP": 1067,
+  "FN": 1428,
+  "n_gt_targets": 263,
+  "n_detected": 251,
+  "iou_def": "mean_per_image",
+  "pd_def": "centroid_tol_3px",
+  "fa_def": "fp_pixels/total_pixels*1e6"
+}

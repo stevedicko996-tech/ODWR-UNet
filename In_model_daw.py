@@ -70,7 +70,7 @@ class HaarWT(nn.Module):
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         if x.shape[-2] % 2 or x.shape[-1] % 2:
             x = F.pad(x, (0, x.shape[-1] % 2, 0, x.shape[-2] % 2), mode="replicate")
-        return F.conv2d(x, self.w, stride=2, groups=self.ch)
+        return F.conv2d(x, self.w.to(x.dtype), stride=2, groups=self.ch)
 
     @staticmethod
     def split(y: torch.Tensor) -> Tuple[torch.Tensor, torch.Tensor]:
@@ -316,20 +316,20 @@ def _from_windows(xw: torch.Tensor, meta, c: int) -> torch.Tensor:
             .permute(0, 3, 1, 4, 2, 5).contiguous().view(b, c, h, w))
 
 
-def _attn(q: torch.Tensor, k: torch.Tensor, v: torch.Tensor, heads: int, scale: float):
-    """(M,T,d)×(M,S,d)→(M,T,d)，并返回注意力张量 (M,heads,T,S)。
-
-    显式算 A 而不是用 SDPA：一是要拿 A 做注意力质量图（门监督/可视化），
-    二是窗口化后 T=S=win² ≤ 4096，显存和速度都不是瓶颈。
-    """
+def _attn(q: torch.Tensor, k: torch.Tensor, v: torch.Tensor, heads: int, scale: float,
+          need_map: bool = True):
+    """(M,T,d)×(M,S,d)→(M,T,d)，并返回注意力张量 (M,heads,T,S)（need_map=False 时走 SDPA 省显存）。"""
     m, t, d = q.shape
     s = k.shape[1]
     hd = d // heads
     q = q.view(m, t, heads, hd).transpose(1, 2)      # M,h,T,hd
     k = k.view(m, s, heads, hd).transpose(1, 2)
     v = v.view(m, s, heads, hd).transpose(1, 2)
-    a = torch.softmax((q @ k.transpose(-1, -2)) * scale, dim=-1)
-    o = (a @ v).transpose(1, 2).reshape(m, t, d)
+    if not need_map:
+        o = F.scaled_dot_product_attention(q, k, v, scale=scale)
+        return o.transpose(1, 2).reshape(m, t, d), None
+    a = torch.softmax((q.float() @ k.float().transpose(-1, -2)) * scale, dim=-1)
+    o = (a @ v.float()).to(v.dtype).transpose(1, 2).reshape(m, t, d)
     return o, a
 
 
@@ -386,7 +386,7 @@ class SpatialSelfAttn(nn.Module):
         k = self.ln_k(kw.flatten(2).transpose(1, 2))
         v = vw.flatten(2).transpose(1, 2)
 
-        o, a = _attn(q, k, v, self.heads, self.scale)    # o: M,T,d
+        o, a = _attn(q, k, v, self.heads, self.scale, need_map=return_map)    # o: M,T,d
         o = _from_windows(o.transpose(1, 2).contiguous(), meta, self.dim)
 
         out = xp + self.proj(o)
@@ -437,13 +437,15 @@ class CrossAttnFuse(nn.Module):
         self.ln_k = nn.LayerNorm(dim)
         self.proj = nn.Conv2d(dim, ch, 1, bias=False)
 
-    def forward(self, up: torch.Tensor, mem: torch.Tensor):
+    def forward(self, up: torch.Tensor, mem: torch.Tensor, return_map: bool = True):
         if mem.shape[-2:] != up.shape[-2:]:
             mem = F.interpolate(mem, size=up.shape[-2:], mode="bilinear", align_corners=False)
         b, _, h, w = up.shape
 
         y = self.ssa(up)                     # 先自注意力：既压掉孤立噪声，也给出 Q/V 的源
-        if h * w <= self.budget:
+        # 单窗分支要求 h==w（NUAA 等矩形图 h!=w 时必须走窗口分支，否则 view 崩溃）
+        single = (h * w <= self.budget) and (h == w)
+        if single:
             yp, mp, hw0 = y, mem, (h, w)
             wh = ww = h
         else:
@@ -463,14 +465,19 @@ class CrossAttnFuse(nn.Module):
         k = self.ln_k(kw.flatten(2).transpose(1, 2))
         v = vw.flatten(2).transpose(1, 2)
 
-        o, a = _attn(q, k, v, self.heads, self.scale)
+        o, a = _attn(q, k, v, self.heads, self.scale, need_map=return_map)
         o = _from_windows(o.transpose(1, 2).contiguous(), meta, self.dim)
         out = self.proj(o)
 
+        if not return_map:
+            if not single:
+                out = out[..., :h, :w]
+            return out, None
+
         m = a.mean(dim=(1, 2))                           # M,S
         m = _from_windows(m[:, None], meta, 1)
-        m = (m / m.amax(dim=(2, 3), keepdim=True).clamp_min(1e-6)).detach()
-        if h * w > self.budget:
+        m = m.float() / m.float().amax(dim=(2, 3), keepdim=True).clamp_min(1e-6)
+        if not single:
             out, m = out[..., :h, :w], m[..., :h, :w]
         return out, m
 
@@ -500,8 +507,33 @@ class ChanFuse2(nn.Module):
     def forward(self, a: torch.Tensor, b: torch.Tensor) -> torch.Tensor:
         s = torch.cat([a.mean((2, 3)), b.mean((2, 3))], dim=1)[..., None]   # B,2C,1
         w = self.fc2(F.gelu(self.fc1(s))).view(a.shape[0], 2, -1, 1, 1)
-        w = torch.softmax(w + self.prior.view(1, 2, 1, 1, 1), dim=1)
+        w = torch.softmax(w.float() + self.prior.float().view(1, 2, 1, 1, 1), dim=1).to(a.dtype)
         return a * w[:, 0] + b * w[:, 1]
+
+
+class PlainDown(nn.Module):
+    """朴素 stride-2 卷积下采样（ODWR A0 消融用：无小波分支）。"""
+    def __init__(self, c_in: int, c_out: int):
+        super().__init__()
+        self.conv = nn.Sequential(
+            nn.Conv2d(c_in, c_out, 3, stride=2, padding=1, bias=False),
+            nn.BatchNorm2d(c_out), nn.GELU())
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        return self.conv(x)
+
+
+class HWDDown(nn.Module):
+    """小波单分支下采样（E3b 消融 & U-Net+HWD 基线用：仅 Haar DWT + 1×1 投影）。"""
+    def __init__(self, c_in: int, c_out: int):
+        super().__init__()
+        self.wt = HaarWT(c_in)
+        self.proj = nn.Sequential(
+            nn.Conv2d(4 * c_in, c_out, 1, bias=False),
+            nn.BatchNorm2d(c_out), nn.GELU())
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        return self.proj(self.wt(x))
 
 
 class WaveletDown(nn.Module):
@@ -531,18 +563,24 @@ class WaveletDown(nn.Module):
         self.hproj = nn.Conv2d(3 * c_in, c_out, 1, bias=False)      # v2① 高通支路
         nn.init.zeros_(self.hproj.weight)                             # 开局 ≡ v1
         self.beta = nn.Parameter(torch.tensor(0.5))          # tanh(0.5)=0.46，开局就带一点细节
+        # EXP-004：卷积分支有 BN，小波分支没有 → 高通 fan-in（3·c_in 个输入）把 1/8 层
+        # 少数高对比像素放大到 ~5e4，fp16 直接 inf（EXP-002/003）。这里补一个 BN，
+        # 在融合前把两个分支放到同一量级；纯数值/尺度修正，不改变拓扑。
+        self.norm = nn.BatchNorm2d(c_out)
         self.fuse = ChanFuse2(c_out, prior=prior)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         yc = self.conv(x)
-        y = self.wt(x)
-        ll, h = HaarWT.split(y)
-        c = ll.shape[1]
-        e = (h[:, :c].pow(2) + h[:, c:2 * c].pow(2) + h[:, 2 * c:].pow(2) + 1e-8).sqrt()
-        yw = self.wproj(ll * (1.0 + torch.tanh(self.beta) * e)) + self.hproj(h)
+        with torch.amp.autocast(x.device.type, enabled=False):
+            y = self.wt(x.float())
+            ll, h = HaarWT.split(y)
+            c = ll.shape[1]
+            e = (h[:, :c].pow(2) + h[:, c:2 * c].pow(2) + h[:, 2 * c:].pow(2) + 1e-8).sqrt()
+            yw = self.wproj(ll * (1.0 + torch.tanh(self.beta.float()) * e)) + self.hproj(h)
+        yw = yw.to(yc.dtype)
         if yw.shape[-2:] != yc.shape[-2:]:
             yw = F.interpolate(yw, size=yc.shape[-2:], mode="bilinear", align_corners=False)
-        return self.fuse(yc, yw)
+        return self.fuse(yc, self.norm(yw))
 
 
 class UpDual(nn.Module):
@@ -574,6 +612,10 @@ class UpDual(nn.Module):
         elif mode == "bilinear":
             self.lin = nn.Sequential(
                 nn.Conv2d(c_in, c_out, 1, bias=False), nn.BatchNorm2d(c_out), nn.GELU())
+        elif mode == "pixelshuffle":
+            self.ps = nn.Sequential(
+                nn.Conv2d(c_in, 4 * c_out, 1, bias=False),
+                nn.PixelShuffle(2), nn.BatchNorm2d(c_out), nn.GELU())
         else:
             raise ValueError(f"未知的 up mode: {mode}")
 
@@ -588,6 +630,8 @@ class UpDual(nn.Module):
             return self.fuse(yw, yc)
         if self.mode == "deconv":
             return self.deconv(x)
+        if self.mode == "pixelshuffle":
+            return self.ps(x)
         return self.lin(F.interpolate(x, size=target, mode="bilinear", align_corners=False))
 
 
@@ -747,10 +791,11 @@ _PRIOR_EPS = 1e-3
 
 def local_contrast_prior(img: torch.Tensor) -> torch.Tensor:
     """img: (B,1,H,W) ∈[0,1] → P: (B,1,H,W) ∈(0,1)。"""
+    x = img.float()
     best = None
     for k in _PRIOR_KERNELS:
-        blur = F.avg_pool2d(img, k, stride=1, padding=k // 2, count_include_pad=False)
-        r = (img - blur) / blur.clamp_min(_PRIOR_EPS)
+        blur = F.avg_pool2d(x, k, stride=1, padding=k // 2, count_include_pad=False)
+        r = (x - blur) / blur.clamp_min(_PRIOR_EPS)
         s = torch.sigmoid(r)
         best = s if best is None else torch.maximum(best, s)
     return best
@@ -779,9 +824,11 @@ class DAWUNet(nn.Module):
                  wch_gate: bool = True, wch_iso: bool = True, wch_cross: bool = True,
                  deep: bool = True,
                  msblock: bool = True, dsconv: bool = True, wtconv: bool = True,
+                 down_mode: str = "wavelet", use_prior: bool = True,
                  wt_level: int = 2, attn_dim: int = 64, attn_heads: int = 4,
                  win: int = 8, attn_budget: int = 1024,
                  ms_fuse_on: bool = False, xa_v: str = "memory",
+                 use_ckpt: bool = False,
                  # ---- 已废弃，仅向后兼容 ----
                  dsra: Optional[bool] = None, csfa: Optional[bool] = None,
                  learn_lambda: Optional[bool] = None, token_cap: Optional[int] = None):
@@ -794,18 +841,21 @@ class DAWUNet(nn.Module):
             xattn = bool(csfa)
         self.use_ca, self.use_spa, self.use_xattn = ca, spa, xattn
         self.use_ms, self.use_wtconv = msblock, wtconv
+        self.down_mode = down_mode
+        self.use_prior = use_prior
         # False（默认）：四档（1/8/1/4/1/2/1/1）只做「各自上采样到原图 → 各自算损失」，最终预测图 = 1/1 头
         # True（旧行为/消融用）：四档在对数几率域融合成一张图当最终预测
         self.ms_fuse_on = ms_fuse_on
         self.deep = deep
         self.xa_v = xa_v
         self.up_mode = up_mode
+        self.use_ckpt = bool(use_ckpt)
         self.attn_kw = dict(dim=attn_dim, heads=attn_heads, win=win, budget=attn_budget)
 
         # v2⑤ 先验调制系数（零初始化 → 开局恒等）。只在 1/1（s0）和 1/2（e1）上用，
-        # 对应硬不变量 2 允许细节回注的两层。
-        self.delta0 = nn.Parameter(torch.zeros(()))
-        self.delta1 = nn.Parameter(torch.zeros(()))
+        # 对应硬不变量 2 允许细节回注的两层。use_prior=False 时冻结为 0（A0 消融）。
+        self.delta0 = nn.Parameter(torch.zeros(()), requires_grad=use_prior)
+        self.delta1 = nn.Parameter(torch.zeros(()), requires_grad=use_prior)
 
         # §03 前端：只吃灰度图。WCH（网络外的小波先验 P）已整段删除
         self.stem_gray = nn.Conv2d(1, c0, 3, padding=1, bias=False)
@@ -816,30 +866,29 @@ class DAWUNet(nn.Module):
         self.stem_out_ca = maybe_ca(ca, c0)
 
         # 编码器：每级下采样 = 「普通卷积 + 小波」双分支 + 通道注意力融合
+        # down_mode="plain" 时用朴素 stride-2 卷积（ODWR A0 消融）
+        _down = (lambda ci, co, **kw: PlainDown(ci, co)) if down_mode == "plain" else \
+                (lambda ci, co, **kw: HWDDown(ci, co)) if down_mode == "hwd" else \
+                (lambda ci, co, **kw: WaveletDown(ci, co, **kw))
         # 1/2 层融合初值压得更偏卷积（LL 对 2–3 px 目标会掉对比度）
-        self.down1 = WaveletDown(c0, c1, use_depthwise=dsconv, prior=(1.8, -1.8))
+        self.down1 = _down(c0, c1, use_depthwise=dsconv, prior=(1.8, -1.8))
         # 1/2：目标 3.2 px，允许 r≤2
         self.e1_ms = nn.Sequential(mkb(c1, ((3, 1), (3, 2))), mkb(c1, ((3, 1), (3, 2))))
         self.e1_ca = maybe_ca(ca, c1)
 
-        self.down2 = WaveletDown(c1, c2, use_depthwise=dsconv, prior=(0.8, -0.8))
+        self.down2 = _down(c1, c2, use_depthwise=dsconv, prior=(0.8, -0.8))
         # 1/4：目标 1.6 px，任何 dilation 都采样不到 → 只并联 r=1 的 3×3 与 5×5
         if msblock:
-            self.e2_blk = nn.Sequential(
-                nn.Conv2d(c2, c2, 3, padding=1, groups=c2, bias=False),
-                nn.Conv2d(c2, c2, 5, padding=2, groups=c2, bias=False),
-                nn.Conv2d(c2, c2, 1, bias=False), nn.BatchNorm2d(c2), nn.GELU())
+            self.e2_blk = MSBlock(c2, ((3, 1), (5, 1)))
         else:
-            self.e2_blk = nn.Sequential(
-                nn.Conv2d(c2, c2, 3, padding=1, groups=c2, bias=False),
-                nn.Conv2d(c2, c2, 1, bias=False), nn.BatchNorm2d(c2), nn.GELU())
+            self.e2_blk = PlainBlock(c2)
         self.e2_ca = maybe_ca(ca, c2)
 
-        self.down3 = WaveletDown(c2, c3, use_depthwise=dsconv, prior=(0.0, 0.0))
+        self.down3 = _down(c2, c3, use_depthwise=dsconv, prior=(0.0, 0.0))
         self.e3_aspp = ASPPLite(c3, (1, 2, 4))
         self.e3_ca = maybe_ca(ca, c3)
 
-        self.down4 = WaveletDown(c3, c4, use_depthwise=dsconv, prior=(-0.5, 0.5))
+        self.down4 = _down(c3, c4, use_depthwise=dsconv, prior=(-0.5, 0.5))
         # 1/16 不再挂 ASPP/SE：实测 b_aspp 输出恒等于输入（‖out−in‖/‖in‖=0.000，
         # drop 探针 ΔIoU=0.0000），b_ca 是逐通道常数缩放、被后续 BN 完全吸收。
         # 二者合计 674.8k + ~33k 参数，零贡献，已删（2.57M → 1.89M）。
@@ -949,27 +998,39 @@ class DAWUNet(nn.Module):
 
         # §03 Stem：只吃灰度（WCH 先验 P 已删除）
         x0 = self.stem_ca(self.stem_gray(img))
-        s0 = self.stem_out_ca(self.stem_ms(x0))                  # 1/1, c0
-        s0 = s0 * (1.0 + torch.tanh(self.delta0) * (2.0 * prior - 1.0))   # v2⑤ 中心化：无对比度 → 乘 1；δ0=0 → 恒等
-
-        e1 = self.e1_ca(self.e1_ms(self.down1(s0)))              # 1/2, c1
-        e1 = e1 * (1.0 + torch.tanh(self.delta1) * F.avg_pool2d(2.0 * prior - 1.0, 2))   # v2⑤
-        e2 = self.e2_ca(self.e2_blk(self.down2(e1)))             # 1/4, c2
+        if self.use_ckpt and self.training and torch.is_grad_enabled():
+            from torch.utils.checkpoint import checkpoint
+            _ck = lambda fn, *args: checkpoint(fn, *args, use_reentrant=False)
+            s0 = self.stem_out_ca(_ck(self.stem_ms, x0))
+            s0 = s0 * (1.0 + torch.tanh(self.delta0) * (2.0 * prior - 1.0))
+            e1 = self.e1_ca(_ck(self.e1_ms, _ck(self.down1, s0)))
+            e1 = e1 * (1.0 + torch.tanh(self.delta1) * F.avg_pool2d(2.0 * prior - 1.0, 2))
+            e2 = self.e2_ca(_ck(self.e2_blk, _ck(self.down2, e1)))
+        else:
+            s0 = self.stem_out_ca(self.stem_ms(x0))                  # 1/1, c0
+            s0 = s0 * (1.0 + torch.tanh(self.delta0) * (2.0 * prior - 1.0))   # v2⑤ 中心化：无对比度 → 乘 1；δ0=0 → 恒等
+            e1 = self.e1_ca(self.e1_ms(self.down1(s0)))              # 1/2, c1
+            e1 = e1 * (1.0 + torch.tanh(self.delta1) * F.avg_pool2d(2.0 * prior - 1.0, 2))   # v2⑤
+            e2 = self.e2_ca(self.e2_blk(self.down2(e1)))             # 1/4, c2
         e3 = self.e3_ca(self.e3_aspp(self.down3(e2)))            # 1/8, c3
         b = self.spa4(self.down4(e3))                            # 1/16, c4（v2③ 全局注意力）
 
         # §05.1 每级空间自注意力：产出 memory 送解码器；e_i 本身仍作为原始 skip
-        m1, m2, m3 = self.spa1(e1), self.spa2(e2), self.spa3(e3)
+        if self.use_ckpt and self.training and torch.is_grad_enabled():
+            m1, m2, m3 = _ck(self.spa1, e1), _ck(self.spa2, e2), self.spa3(e3)
+        else:
+            m1, m2, m3 = self.spa1(e1), self.spa2(e2), self.spa3(e3)
 
         # D3（1/8）：UpDual(b，1/16 的 bottleneck 本身就当上采样输入) → 交叉注意力(up3 ↔ m3) → + e3 → 3×3 → CA
         up3 = self.up3(b)
         if self.xa3 is not None:
-            att3, am3 = self.xa3(up3, m3)
+            need3 = return_parts or self.deep
+            att3, am3 = self.xa3(up3, m3, return_map=need3)
             d3 = e3 + _fit(up3, e3) + _fit(att3, e3)
-            if return_parts:
-                parts["attn3"] = am3
-            if self.deep:
-                parts["gate_logit3"] = torch.sigmoid(self.gate_head3(am3))
+            if return_parts and am3 is not None:
+                parts["attn3"] = am3.detach()
+            if self.deep and am3 is not None:
+                parts["gate_logit3"] = torch.sigmoid(self.gate_head3(am3.to(self.gate_head3.weight.dtype)))
         else:
             d3 = self.d3_fuse(torch.cat([_fit(up3, e3), e3], dim=1))
         d3 = self.d3_ca(self.d3_conv(d3))
@@ -979,12 +1040,16 @@ class DAWUNet(nn.Module):
         p3 = torch.sigmoid(self.guide3(d3))                                  # v2④
         e2 = e2 * (1.0 + torch.tanh(self.gam3) * _fit(2.0 * p3 - 1.0, e2))  # v2④ 中心化门，g=0 → 恒等
         if self.xa2 is not None:
-            att2, am2 = self.xa2(up2, m2)
+            need2 = return_parts or self.deep
+            if self.use_ckpt and self.training and torch.is_grad_enabled() and not need2:
+                att2, am2 = _ck(lambda u, m: self.xa2(u, m, return_map=False), up2, m2)
+            else:
+                att2, am2 = self.xa2(up2, m2, return_map=need2)
             d2 = e2 + _fit(up2, e2) + _fit(att2, e2)
-            if return_parts:
-                parts["attn2"] = am2
-            if self.deep:
-                parts["gate_logit2"] = torch.sigmoid(self.gate_head2(am2))
+            if return_parts and am2 is not None:
+                parts["attn2"] = am2.detach()
+            if self.deep and am2 is not None:
+                parts["gate_logit2"] = torch.sigmoid(self.gate_head2(am2.to(self.gate_head2.weight.dtype)))
         else:
             d2 = self.d2_fuse(torch.cat([_fit(up2, e2), e2], dim=1))
         d2 = self.d2_ca(self.d2_conv(d2))
@@ -994,16 +1059,22 @@ class DAWUNet(nn.Module):
         p2 = torch.sigmoid(self.guide2(d2))                                  # v2④
         e1 = e1 * (1.0 + torch.tanh(self.gam2) * _fit(2.0 * p2 - 1.0, e1))  # v2④ 中心化门，g=0 → 恒等
         if self.xa1 is not None:
-            att1, _ = self.xa1(up1, m1)
+            if self.use_ckpt and self.training and torch.is_grad_enabled():
+                att1, _ = _ck(lambda u, m: self.xa1(u, m, return_map=False), up1, m1)
+            else:
+                att1, _ = self.xa1(up1, m1, return_map=False)
             d1 = e1 + _fit(up1, e1) + _fit(att1, e1)
         else:
             d1 = self.d1_fuse(torch.cat([_fit(up1, e1), e1], dim=1))
-        d1 = self.d1_ca(self.d1_conv(d1))
+        d1 = self.d1_ca(_ck(self.d1_conv, d1) if (self.use_ckpt and self.training and torch.is_grad_enabled()) else self.d1_conv(d1))
 
         # D0（1/1）：UpDual → 拼接（s0，1/1 不做空间注意力）→ 3×3 → CA
         up0 = self.up0(d1)
-        d0 = self.d0_fuse(torch.cat([up0, s0], dim=1))
-        d0 = self.d0_ca(self.d0_conv(d0))
+        if self.use_ckpt and self.training and torch.is_grad_enabled():
+            d0 = self.d0_ca(_ck(lambda u, s: self.d0_conv(self.d0_fuse(torch.cat([u, s], dim=1))), up0, s0))
+        else:
+            d0 = self.d0_fuse(torch.cat([up0, s0], dim=1))
+            d0 = self.d0_ca(self.d0_conv(d0))
 
         # §07.2 多尺度预测 → 插值 → 融合（仿 SCTransNet 的 M1..M5 + MΣ）
         hw = img.shape[-2:]

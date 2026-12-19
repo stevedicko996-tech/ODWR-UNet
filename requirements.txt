@@ -34,6 +34,12 @@ matplotlib>=3.7
 # 不装也能跑：会退回 ASCII 标签（Image / Prob / Pred / GT）。
 pillow>=9.0
 
+# 以下两项只被 ICCAR 2027 的实验管线用到（odwr_eval.py / In_utils.py）：
+#   scipy  —— odwr_eval.compute_pd_fa_iou 用 ndimage.label 做连通域标注
+#   thop   —— In_utils.count_params 统计 GFLOPs（E5 效率表）
+scipy>=1.10
+thop>=0.1.1
+
 # ---------------------------------------------------------------------------
 # 安装
 #

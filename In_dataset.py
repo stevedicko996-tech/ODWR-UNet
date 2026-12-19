@@ -109,6 +109,13 @@ class TinyObjDataset(Dataset):
             msk = (msk > 0).astype(np.float32)
 
         if self.augment:
+            h, w = img.shape
+            # --- Augments: flip + VERY light noise (sigma=0.005) ---
+            # Rot/brightness/scale trop de variance pour IR small targets (V2/V3 l'ont détruit)
+            if np.random.rand() < 0.3:
+                img = np.clip(img + np.random.randn(h, w).astype(np.float32) * 0.005, 0.0, 1.0)
+
+            # --- flip H/V (existant) ---
             if np.random.rand() < 0.5:
                 img, msk = img[:, ::-1], msk[:, ::-1]
             if np.random.rand() < 0.5:
@@ -177,8 +184,11 @@ def pad_collate(batch: Sequence[Dict], pad_multiple: int = PAD_MULTIPLE) -> Dict
         img, msk, val = b["image"], b["mask"], b["valid"]
         _, ih, iw = img.shape
         if (ih, iw) != (h, w):
+            # reflect 要求 pad < 输入尺寸，NUAA 等小图退化为 replicate
+            pw, ph = w - iw, h - ih
+            mode = "reflect" if (pw < iw and ph < ih) else "replicate"
             img = TinyObjDataset.pad_to_multiple(
-                F.pad(img, (0, w - iw, 0, h - ih), mode="reflect"), pad_multiple, "reflect")
+                F.pad(img, (0, pw, 0, ph), mode=mode), pad_multiple, "reflect")
             msk = F.pad(msk, (0, w - iw, 0, h - ih), mode="constant", value=0.0)
             val = F.pad(val, (0, w - iw, 0, h - ih), mode="constant", value=0.0)
         images.append(img)

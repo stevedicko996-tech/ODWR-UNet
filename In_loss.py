@@ -36,7 +36,7 @@ def tversky_loss(logits: torch.Tensor, target: torch.Tensor,
 
     logits: (B,2,H,W)，target: (B,1,H,W) ∈{0,1}，valid: (B,1,H,W)
     """
-    p = torch.softmax(logits, dim=1)[:, 1:2]
+    p = torch.softmax(logits.float(), dim=1)[:, 1:2]
     if valid is not None:
         v = (valid > 0.5).float()
         p = p * v
@@ -69,7 +69,7 @@ def focal_loss(logits: torch.Tensor, target: torch.Tensor,
     正类项按正像素数归一化、负类项按负像素数归一化，各自变成「平均每像素损失」，
     再乘 w_neg 加权。这样一张只有 9 个目标像素的图和一张 500 个目标像素的图权重相同。
     """
-    logp = torch.log_softmax(logits, dim=1)
+    logp = torch.log_softmax(logits.float(), dim=1)
     # v2⑥：允许软标签（粗档的「存在性」GT 是高斯）。二值 GT 下与原实现逐位一致。
     t = target.float()
     if valid is not None:
@@ -98,20 +98,53 @@ def focal_loss(logits: torch.Tensor, target: torch.Tensor,
 def bce_prob(prob: torch.Tensor, target: torch.Tensor,
              valid: Optional[torch.Tensor] = None, eps: float = 1e-6) -> torch.Tensor:
     """给 WCH 的 P 图和 CSFA 的门用的加权 BCE（输入是概率，不是 logit）。"""
+    prob = prob.float()
+    target = target.float()
     if valid is not None:
         v = (valid > 0.5).float()
         prob = prob * v
         target = target * v
     p = prob.clamp(eps, 1 - eps)
-    return F.binary_cross_entropy(p, target.clamp(0, 1))
+    t = target.clamp(0, 1)
+    return -(t * torch.log(p) + (1.0 - t) * torch.log1p(-p)).mean()
 
 
 def dice_soft(prob: torch.Tensor, target: torch.Tensor) -> torch.Tensor:
     """只在门监督里做一点平衡用（门图很稀疏，纯 BCE 会退化成全 0）。"""
+    prob = prob.float()
+    target = target.float()
     axes = (2, 3)
     inter = (prob * target).sum(dim=axes)
     union = prob.sum(dim=axes) + target.sum(dim=axes)
     return (1 - (2 * inter + 1e-6) / (union + 1e-6)).mean()
+
+
+def boundary_band(mask: torch.Tensor, k: int = 5) -> torch.Tensor:
+    """GT 的轮廓带：dilate_k(mask) - erode_k(mask)，宽 k-1 像素，内外各一半。
+
+    EXP-013/014 把误差定位到「形状/面积」而不是位置或召回：单个目标平均 IoU 只有
+    0.59（逐对象 oracle），所以这里显式给边界像素加监督，让 p 在轮廓两侧快速翻转，
+    而不是靠 Tversky 的全局面积项间接压。
+    """
+    p = k // 2
+    dil = F.max_pool2d(mask, k, stride=1, padding=p)
+    ero = -F.max_pool2d(-mask, k, stride=1, padding=p)
+    return (dil - ero).clamp(0.0, 1.0)
+
+
+def band_bce(logits: torch.Tensor, target: torch.Tensor,
+             valid: Optional[torch.Tensor] = None, k: int = 5,
+             eps: float = 1e-6) -> torch.Tensor:
+    """只在轮廓带上算 BCE（逐图归一化，目标像素少也不会被大图淹没）。"""
+    p = torch.softmax(logits.float(), dim=1)[:, 1:2].clamp(eps, 1 - eps)
+    t = target.float()
+    band = boundary_band(t, k)
+    if valid is not None:
+        band = band * (valid > 0.5).float()
+        t = t * (valid > 0.5).float()
+    n = band.sum(dim=(1, 2, 3)).clamp(min=1.0)
+    bce = -(t * torch.log(p) + (1 - t) * torch.log1p(-p))
+    return ((bce * band).sum(dim=(1, 2, 3)) / n).mean()
 
 
 def _downsample_mask(mask: torch.Tensor, size) -> torch.Tensor:
@@ -173,13 +206,17 @@ class DAWUNetLoss(torch.nn.Module):
                  w_deep: float = 0.1, w_prior: float = 0.1, w_gate: float = 0.1,
                  alpha: float = 0.6, beta: float = 0.4, gamma_tv: float = 0.75,
                  focal_gamma: float = 2.0, w_neg: float = 0.5, use_deep: bool = True,
-                 ms_weights=None, ms_anneal: str = "none", ms_anneal_pow: float = 1.0):
+                 ms_weights=None, ms_anneal: str = "none", ms_anneal_pow: float = 1.0,
+                 w_boundary: float = 0.0, boundary_k: int = 5):
         super().__init__()
         self.w_tv = w_tversky
         self.w_focal = w_focal
         self.w_deep = w_deep
         self.w_prior = w_prior
         self.w_gate = w_gate
+        # EXP-016 : 轮廓带项（0 = 关闭，保持历史行为逐位一致）
+        self.w_boundary = w_boundary
+        self.boundary_k = int(boundary_k)
         self.tv_kw = dict(alpha=alpha, beta=beta, gamma=gamma_tv)
         self.focal_kw = dict(gamma=focal_gamma, w_neg=w_neg)
         self.use_deep = use_deep
@@ -225,6 +262,11 @@ class DAWUNetLoss(torch.nn.Module):
                + self.w_focal * focal_loss(logits, mask, valid, **self.focal_kw)
         loss = main
         parts = {"main": main.detach()}
+
+        if self.w_boundary > 0:
+            l_b = band_bce(logits, mask, valid, k=self.boundary_k)
+            loss = loss + self.w_boundary * l_b
+            parts["boundary"] = (self.w_boundary * l_b).detach()
 
         if self.use_deep and "ms" in outputs:
             # 每档都插值回**原图尺寸**再和 GT 算，而不是把 GT 降采样到该档。

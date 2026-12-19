@@ -1,0 +1,24 @@
+{
+  "method": "U-Net+HWD",
+  "dataset": "NUDT-SIRST",
+  "split": "test",
+  "seed": 42,
+  "epochs": 200,
+  "IoU": 0.561302,
+  "Pd": 0.621181,
+  "Fa_ppm": 311868.92,
+  "params_M": 2.9333,
+  "GFLOPs": 44.5562,
+  "n_images": 664,
+  "evaluator": "odwr_eval.py --sweep (19 seuils)",
+  "protocol": "native resolution, reflect-pad x32, AdamW lr=1e-3 cosine, seed 42",
+  "source": "measured by us, retrained s42 (200 ep, unified protocol)",
+  "provenance": {
+    "run": "results/E2/ODWR_HWD_NUDT-SIRST_s42",
+    "ablate": "ODWR_HWD",
+    "down_mode": "hwd (Haar DWT mono-branche + projection 1x1)",
+    "iou_def": "mean_per_image",
+    "pd_def": "centroid_tol_3px",
+    "fa_def": "fp_pixels/total_pixels*1e6"
+  }
+}
