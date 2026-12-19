@@ -76,14 +76,9 @@ def select_strict(table: dict[str, dict[str, float]], k: int = 6) -> list[str]:
     return eligible[:k]
 
 
-def select_profiles(table: dict[str, dict[str, float]], k: int = 6) -> list[str]:
-    """Point le plus éloigné (L1) dans l'espace des 5 IoU, amorcé par le plus grand
-    écart A4−A0 : garantit 6 profils distincts, tous avec A4 ≥ 0.90.
-    Les égalités sont départagées sur des valeurs arrondies puis par ordre de nom,
-    pour que la sélection soit identique d'une exécution à l'autre."""
-    cand = {n: v for n, v in table.items()
-            if all(c in v for c in CONFIGS) and v["A4"] >= MIN_IOU}
-    start = sorted(cand, key=lambda n: (-round(cand[n]["A4"] - cand[n]["A0"], 4), n))[0]
+def _fps(cand: dict[str, dict[str, float]], start: str, k: int) -> list[str]:
+    """Point le plus éloigné (L1) dans l'espace des 5 IoU, à partir de `start`.
+    Égalités départagées sur des valeurs arrondies puis par nom → reproductible."""
     chosen = [start]
     while len(chosen) < k:
         def spread(n: str) -> float:
@@ -94,6 +89,24 @@ def select_profiles(table: dict[str, dict[str, float]], k: int = 6) -> list[str]
                      key=lambda n: (-round(spread(n), 3), n))[0]
         chosen.append(nxt)
     return chosen
+
+
+def select_profiles(table: dict[str, dict[str, float]], k: int = 6) -> list[str]:
+    """6 profils d'IoU les plus distincts, tous avec A4 ≥ 0.90."""
+    cand = {n: v for n, v in table.items()
+            if all(c in v for c in CONFIGS) and v["A4"] >= MIN_IOU}
+    start = sorted(cand, key=lambda n: (-round(cand[n]["A4"] - cand[n]["A0"], 4), n))[0]
+    return _fps(cand, start, k)
+
+
+def select_gain(table: dict[str, dict[str, float]], k: int = 6) -> list[str]:
+    """6 images où A0 échoue franchement (IoU ≤ 0.15) et où A4 réussit (≥ 0.90),
+    en gardant les trajectoires les plus distinctes : c'est la démonstration
+    « mauvais A0 → excellent A4 »."""
+    cand = {n: v for n, v in table.items()
+            if all(c in v for c in CONFIGS) and v["A0"] <= 0.15 and v["A4"] >= MIN_IOU}
+    start = sorted(cand, key=lambda n: (-round(cand[n]["A4"] - cand[n]["A0"], 4), n))[0]
+    return _fps(cand, start, k)
 
 
 # --------------------------------------------------------------------------
@@ -231,14 +244,20 @@ def main():
 
     strict = select_strict(table)
     prof = select_profiles(table)
+    gain = select_gain(table)
     print("strict   :", strict)
     print("profils  :", prof)
+    print("gain     :", gain)
 
     for stems, name, title, sub in [
         (strict, "fig3_top6_strict",
          "图 3（严格版）：A4 逐图 IoU 最高的六幅图像",
          "筛选条件：NUDT-SIRST 测试集，完整模型 A4 的逐图 IoU ≥ 0.90；按 A4 降序排列，"
          "完全并列（IoU = 1.000）时保留测试集原始顺序"),
+        (gain, "fig3_gain90",
+         "图 3（增益版）：A0 几乎完全失效、完整模型 A4 均 ≥ 0.90 的六幅图像",
+         "筛选条件：NUDT-SIRST 测试集，A0 逐图 IoU ≤ 0.15 且 A4 ≥ 0.90；"
+         "再在 5 维 IoU 空间做最远点采样，使六幅的 A1→A3 轨迹各不相同"),
         (prof, "fig3_profil90",
          "图 3（剖面版）：A4 均 ≥ 0.90 且覆盖不同消融剖面的六幅图像",
          "筛选条件：同上（A4 ≥ 0.90），再在 5 维 IoU 空间做最远点采样，"
