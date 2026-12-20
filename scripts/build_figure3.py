@@ -99,10 +99,41 @@ def select_profiles(table: dict[str, dict[str, float]], k: int = 6) -> list[str]
     return _fps(cand, start, k)
 
 
+def select_incremental(table: dict[str, dict[str, float]]) -> list[str]:
+    """Sélection « effet d'incrément » demandée par le professeur : la séquence
+    A0→A1→A2→A3→A4 doit être **monotone (aucun retour en arrière)** et la progression
+    doit être visible — on exclut donc les cas « plat jusqu'à A4 » (ex. 001176).
+
+    3 images à A4 = 1.000, une par amplitude de gain (faible / moyenne / forte),
+    3 images dans [0.90, 0.95) en prenant celles dont A0 est le plus mauvais.
+    """
+    def monotone(v: dict) -> bool:
+        s = [v[c] for c in CONFIGS]
+        return all(s[i + 1] >= s[i] for i in range(len(s) - 1))
+
+    def graded(n: str) -> int:  # nombre de crans visibles
+        v = table[n]
+        return sum(1 for i in range(len(CONFIGS) - 1) if v[CONFIGS[i + 1]] - v[CONFIGS[i]] >= 0.05)
+
+    mono = {n: v for n, v in table.items()
+            if all(c in v for c in CONFIGS) and v["A4"] >= MIN_IOU and monotone(v)
+            and v["A1"] - v["A0"] >= 0.05}  # exclut « plat jusqu'à A4 » (ex. 001176)
+
+    perfect = [n for n, v in mono.items() if v["A4"] >= 0.999]
+    picks = []
+    for lo, hi in [(0.0, 0.35), (0.35, 0.70), (0.70, 1.01)]:
+        bucket = [n for n in perfect if lo < (table[n]["A4"] - table[n]["A0"]) <= hi]
+        if bucket:
+            picks.append(sorted(bucket, key=lambda n: (-graded(n), table[n]["A0"]))[0])
+
+    band = [n for n, v in mono.items() if 0.90 <= v["A4"] < 0.95]
+    band.sort(key=lambda n: (table[n]["A0"], n))
+    return picks + band[:3]
+
+
 def select_mixed(table: dict[str, dict[str, float]]) -> list[str]:
-    """Sélection demandée par le professeur : 3 images à IoU = 1.000 (en prenant
-    celles dont A0 est le plus mauvais, pour que la progression reste lisible),
-    puis 3 images dont l'IoU A4 tombe dans [0.90, 0.95)."""
+    """Sélection 3 + 3 : trois images à IoU = 1.000 (A0 le plus mauvais, trajectoires
+    distinctes) puis trois images dont l'IoU A4 tombe dans [0.90, 0.95)."""
     perf = [n for n, v in table.items()
             if all(c in v for c in CONFIGS) and v["A4"] >= 0.999]
     perf.sort(key=lambda n: (round(table[n]["A0"], 4), round(table[n]["A3"], 4), n))
@@ -268,12 +299,18 @@ def main():
     prof = select_profiles(table)
     gain = select_gain(table)
     mixed = select_mixed(table)
+    incr = select_incremental(table)
     print("strict   :", strict)
     print("profils  :", prof)
     print("gain     :", gain)
     print("mixte    :", mixed)
+    print("incrément:", incr)
 
     for stems, name, title, sub in [
+        (incr, "fig3_incremental",
+         "图 3：增量效果清晰的六幅图像（上三幅 IoU = 1.000，下三幅 0.90–0.95）",
+         "筛选条件：A0→A4 单调不回落且 A4 ≥ 0.90，排除「前四档全为 0、只有 A4 起跳」的样本；"
+         "上三行按增益幅度取小 / 中 / 大三档，下三行为 0.90 ≤ A4 < 0.95 中 A0 最差的三幅"),
         (mixed, "fig3_mixed90",
          "图 3：三幅 IoU = 1.000 与三幅 0.90 ≤ IoU < 0.95 的代表图像",
          "上三行：A4 逐图 IoU = 1.000（取 A0 最差、且 A1→A3 轨迹互不相同的三幅）；"
