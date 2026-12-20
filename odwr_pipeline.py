@@ -88,6 +88,17 @@ def train_cmd(args) -> tuple[list[str], Path]:
     return cmd, out / tag / "last.pt"
 
 
+def _device(requested: str) -> str:
+    """odwr_eval.py ne sait pas résoudre « auto » : on le fait ici."""
+    if requested != "auto":
+        return requested
+    try:
+        import torch
+        return "cuda" if torch.cuda.is_available() else "cpu"
+    except Exception:
+        return "cpu"
+
+
 def eval_cmd(ckpt: Path, dataset: str, args, out_dir: Path) -> list[str]:
     stage = STAGES[args.stage]
     return [sys.executable, "odwr_eval.py",
@@ -99,7 +110,7 @@ def eval_cmd(ckpt: Path, dataset: str, args, out_dir: Path) -> list[str]:
             "--split", args.split,
             "--sweep",
             "--batch", str(args.batch),
-            "--device", args.device,
+            "--device", _device(args.device),
             "--out", str(out_dir)]
 
 

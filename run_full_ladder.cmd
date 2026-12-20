@@ -23,8 +23,8 @@ echo [%DATE% %TIME%] DEBUT de la file >> "%LOG%\queue.log"
 call :run A0 4 ""
 call :run A1 4 ""
 call :run A2 4 ""
-call :run A3 2 ""
 call :run A4 2 ""
+call :run A3 2 ""
 
 echo [%DATE% %TIME%] export des cartes de probabilite >> "%LOG%\queue.log"
 "%PY%" scripts\dump_probs.py --runs runs\NUDT --dataset NUDT-SIRST ^
