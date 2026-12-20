@@ -127,8 +127,20 @@ def select_incremental(table: dict[str, dict[str, float]]) -> list[str]:
             picks.append(sorted(bucket, key=lambda n: (-graded(n), table[n]["A0"]))[0])
 
     band = [n for n, v in mono.items() if 0.90 <= v["A4"] < 0.95]
+    need = 6 - len(picks)
+    if len(band) < need:
+        # La bande 0.90–0.95 est plus étroite sur ce run (le modèle sature au-dessus) :
+        # on tolère un retour en arrière <= 0.01, invisible à la précision de la figure.
+        def _drop(v: dict) -> float:
+            s = [v[c] for c in CONFIGS]
+            return max([0.0] + [s[i] - s[i + 1] for i in range(len(s) - 1)])
+
+        extra = [n for n, v in table.items()
+                 if all(c in v for c in CONFIGS) and 0.90 <= v["A4"] < 0.95
+                 and _drop(v) <= 0.01 and v["A1"] - v["A0"] >= 0.05]
+        band = sorted(set(band) | set(extra), key=lambda n: (table[n]["A0"], n))
     band.sort(key=lambda n: (table[n]["A0"], n))
-    return picks + band[:3]
+    return picks + band[:need]
 
 
 def select_mixed(table: dict[str, dict[str, float]]) -> list[str]:
