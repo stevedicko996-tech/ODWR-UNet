@@ -85,6 +85,8 @@ def train_cmd(args) -> tuple[list[str], Path]:
         cmd.append("--grad_ckpt")
     if args.amp:
         cmd.append("--amp")
+    if args.resume:
+        cmd.extend(["--resume", args.resume])
     return cmd, out / tag / "last.pt"
 
 
@@ -135,6 +137,7 @@ def add_common(p: argparse.ArgumentParser) -> None:
     p.add_argument("--grad_ckpt", action="store_true",
                    help="checkpointing d'activations (recommandé pour A3/A4)")
     p.add_argument("--amp", action="store_true")
+    p.add_argument("--resume", default="", help="reprend depuis un checkpoint (reprise apres interruption)")
     p.add_argument("--out", default="runs", help="racine des artefacts")
     p.add_argument("--tag", default="")
     p.add_argument("--split", default="test")
